@@ -979,7 +979,7 @@
   /* the build sheet: hidden while walking, the whole last screen at the end, and a slide-over
      when "Your build so far" is pressed. It is the SAME .sheet (never inside a .step). */
   html.wb-walk .cfg-rail{display:none; position:static;}
-  html.wb-walk[data-walk="sheet"] .cfg-rail{display:block; width:100%; max-width:720px; margin:0 auto;}
+  html.wb-walk[data-walk="sheet"] .cfg-rail{display:block; width:100%;}
   html.wb-walk .walkpeekhd{display:none;}
   html.wb-walk[data-walk-peek] .cfg-rail{
     display:block; position:fixed; top:0; right:0; bottom:0; left:auto; width:min(440px,100vw); max-width:none; margin:0;
@@ -4240,16 +4240,21 @@ function walkRefresh(){
   Promise.resolve().then(walkFocusBack);   /* once the click that caused the re-draw has finished */
 }
 /* a shared or hand-off link (#b=...) is restored by the last script on the page, after this one:
-   land on the first screen still to be answered (a complete build lands on its build sheet) */
+   land on the first required screen still to be answered. When the link answers all five: a build
+   that carries more (options, a trailer, a custom item, a note) lands on its build sheet; one that
+   carries only the five answers lands on the motor screen, so the options are still walked. */
 function walkLand(){
   if (!walkOn) return;
-  walkCur = walkClamp(walkMissing() || 'sheet');
+  const more = Object.keys(state.opts).length > 0 || Object.keys(state.radios).length > 0 || state.custom.length > 0
+    || !!state.trailer || state.notesText.trim() !== '';
+  walkCur = walkClamp(walkMissing() || (more ? 'sheet' : 'power'));
   try { window.history.replaceState({wbWalk:walkCur}, ''); } catch(e){}
   walkPaint();
 }
-/* sync() re-draws the cards and option rows on every click, which drops the keyboard's place. Note
-   where it was (a row and control inside an option category, or the nth control in a list) and hand
-   it back after the re-draw. A click with the mouse clears the note first, so nothing stale is used. */
+/* sync() re-draws the cards and option rows on every click, which drops the keyboard's place. Just
+   before a click, key press or change is handled, note what has the focus (a row and control inside
+   an option category, or the nth control in a list); after the re-draw, if the focus was dropped,
+   hand it back to the same place. A click on nothing focusable clears the note, so nothing stale is used. */
 function walkFocusNote(t){
   walkFocus = null;
   if (!t || !t.closest) return;
@@ -4350,8 +4355,15 @@ function walkStart(){
   /* typing a note or a custom request changes Skip to Next; neither re-draws the build sheet */
   $('#buildNotes').addEventListener('input', walkPaint);
   $('#customName').addEventListener('input', walkPaint);
-  document.addEventListener('pointerdown', () => { walkFocus = null; }, true);
-  document.addEventListener('focusin', e => walkFocusNote(e.target));
+  /* capture phase: these run before the control's own handler, so before sync() re-draws anything */
+  const noteFocus = keep => () => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== document.documentElement) walkFocusNote(a);
+    else if (!keep) walkFocus = null;
+  };
+  document.addEventListener('click', noteFocus(false), true);
+  document.addEventListener('keydown', noteFocus(false), true);
+  document.addEventListener('change', noteFocus(true), true);   /* a quantity box blurs itself on Enter before its change: keep the note from the key press */
   /* the browser's Back / Forward buttons move between screens. An entry this script did not write
      (a #fragment added to the address makes one) is left alone: the screen stays where it is. */
   window.addEventListener('popstate', e => {
