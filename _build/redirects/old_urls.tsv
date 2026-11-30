@@ -8,7 +8,7 @@ REDIRECT	listings	7	www	/preowned/2012-wooldridge-23-super-sport-drifter/	/pre-o
 REDIRECT	listings	6	www	/preowned/	/pre-owned/	old pre-owned archive -> the pre-owned page	404	200
 REDIRECT	listings	6	www	/preowned/2014-wooldridge-18-alaskan-xl/	/pre-owned/2014-wooldridge-18-alaskan-xl/	_build/preowned.json records this exact old address as the listing's url	404	200
 REDIRECT	listings	6	www	/preowned/2022-16-wooldridge-alaskan-lt-low-hour-boat/	/pre-owned/2022-16-wooldridge-alaskan-lt-low-hour-boat/	_build/preowned.json records this exact old address as the listing's url	404	200
-REDIRECT	listings	4	www	/preowned/2001-wooldridge-project-boat-25-classic-deeper-v/	/pre-owned/2001-wooldridge-project-boat-25-classic-deeper-v/	_build/preowned.json records this exact old address as the listing's url	404	200
+REDIRECT	listings	4	www	/preowned/2001-wooldridge-project-boat-25-classic-deeper-v/	/pre-owned/	sold - no longer for sale (Tyler, 2026-11-30); page removed 2026-11-30, so the old address goes to the pre-owned page	404	200
 REDIRECT	listings	4	www	/preowned/2014-wooldridge-24-super-sport-offshore-pilothouse/	/pre-owned/2014-wooldridge-24-super-sport-offshore-pilothouse/	_build/preowned.json records this exact old address as the listing's url	404	200
 REDIRECT	listings	4	www	/preowned/2021-wooldridge-21-super-sport-drifter/	/pre-owned/2021-wooldridge-21-super-sport-drifter/	_build/preowned.json records this exact old address as the listing's url	404	200
 REDIRECT	listings	4	www	/preowned/wooldridge-18-classic-inboard-w-windshield-1987/	/pre-owned/wooldridge-18-classic-inboard-w-windshield-1987/	_build/preowned.json records this exact old address as the listing's url	404	200
@@ -609,3 +609,4 @@ LIVE	leftovers	5	www	/store/		answers 200 today, no redirect needed (was: DECIDE
 OTHER-HOST		1	mail.wooldridgeboats.com	/var/import/		mail.wooldridgeboats.com is not this site (sales = Tyler's dealer site)		
 OTHER-HOST		1	mail.wooldridgeboats.com	/var/importexport/		mail.wooldridgeboats.com is not this site (sales = Tyler's dealer site)		
 REDIRECT	sold-listings	0	www	/pre-owned/2003-wooldridge-17-alaskan/	/pre-owned/	sold - the listing page lived at this address 2026-10-28 to 2026-11-04 and was in the sitemap; seller Josh Jenkins asked for it to come down (Rachel, Teams 2026-11-03)	200	200
+REDIRECT	sold-listings	0	www	/pre-owned/2001-wooldridge-project-boat-25-classic-deeper-v/	/pre-owned/	sold - the listing page lived at this address 2026-10-28 to 2026-11-30 and was in the sitemap; no longer for sale (Tyler, 2026-11-30)	200	200

@@ -117,7 +117,7 @@
      ],
      "url":"https://www.wooldridgeboats.com/preowned/2012-wooldridge-23-super-sport-drifter/"},
 
-    {"slug":"2001-wooldridge-project-boat-25-classic-deeper-v", "sold":false,
+    {"slug":"2001-wooldridge-project-boat-25-classic-deeper-v", "sold":true,
      "yr":2001, "len":25, "model":"Classic Deeper V", "drive":"",
      "eng":"", "hours":"", "trailer":"Included",
      "price":"$16,000", "loc":"Everett, Washington",
