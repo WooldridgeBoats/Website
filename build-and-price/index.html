@@ -931,9 +931,9 @@
 <style id="wb-walk-styles">
 /* ══ WALKTHROUGH (Stephen's rulings, 2026-11-30) ══════════════════════════════════════
    One decision per screen, over this SAME page (see WALKTHROUGH in the main script).
-   Every screen rule is scoped to html.wb-walk, a class only the main script sets, and only
-   when WALK_MODE is on (?walk=1 today; never on ?dealer=1 or ?classic=1). Without that
-   class nothing here applies and the page is the classic one-page layout.
+   Every screen rule is scoped to html.wb-walk, a class set only by the switch script right
+   under this block, and only when the walkthrough is on (?walk=1 today; never on ?dealer=1 or
+   ?classic=1). Without that class nothing here applies and the page is the classic one-page layout.
    Which screen shows is html[data-walk]; the script only sets attributes, so a re-draw of
    any list (sync() rebuilds them on every click) cannot lose the customer's place.
    The screen rules sit inside @media screen ON PURPOSE: printing falls through to the
@@ -943,6 +943,7 @@
   html.wb-walk main{display:flex; flex-direction:column; min-width:0;}
   html.wb-walk .step, html.wb-walk .cfg-flourish, html.wb-walk .mbar,
   html.wb-walk .step .stephead, html.wb-walk .stepnum{display:none;}
+  html.wb-walk main > .custpanel{display:none;}   /* only until the script moves it into the build sheet (first paint) */
   html.wb-walk .step{margin-bottom:18px;}
   html.wb-walk[data-walk="drive"] #step0,
   html.wb-walk[data-walk="model"] #step1,
@@ -1091,6 +1092,27 @@
 }
 @media print{ .walkhead, .walknav, .walkpeekhd, .walkscrim{display:none !important;} }
 </style>
+<script>
+/* WALKTHROUGH switch (Stephen's rulings, 2026-11-30). Read with WALKTHROUGH in the main script.
+   WALK_DEFAULT is the ONE switch:
+     false = everyone gets the classic one-page layout; the walkthrough shows only on
+             /build-and-price/?walk=1 (a preview on the live site, like ?pricelock=1).
+     true  = the walkthrough is what everyone gets; /build-and-price/?classic=1 opens the classic layout.
+   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address.
+   Nothing is remembered: this is read from the address on every page load.
+   It is decided here, in the <head>, so the right layout is in place before the page first
+   paints (otherwise the ten stacked sections flash before they fold into one screen). */
+const WALK_DEFAULT = false;
+const WALK_PICK = (function(){
+  try {
+    const qs = new URLSearchParams(window.location.search || '');
+    if (qs.get('dealer') === '1' || qs.get('classic') === '1') return false;
+    if (qs.get('walk') === '1') return true;
+  } catch(e){}
+  return WALK_DEFAULT;
+})();
+if (WALK_PICK) document.documentElement.classList.add('wb-walk');
+</script>
 <link rel="canonical" href="https://www.wooldridgeboats.com/build-and-price/">
 <link rel="icon" href="/favicon.ico?v=b2a8a002" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=b2a8a002">
@@ -1739,23 +1761,14 @@ let dealerOpen = false;   /* true once the server accepted the code - this page 
    motor, each option category, vinyl, trailer, requests and notes, then the build sheet with the
    contact boxes and the submit button). It is a presentation only. The state, the rules, the
    prices, the price lock, the email text, the PDF and the send are the ones the classic layout
-   uses; nothing is copied. Its own parts are the WALKTHROUGH block near the end of this script and
-   <style id="wb-walk-styles">.
-   WALK_DEFAULT is the ONE switch. false = everyone gets the classic one-page layout, and the
-   walkthrough shows only on /build-and-price/?walk=1 (a preview, like ?pricelock=1). true = the
-   walkthrough is what everyone gets, and ?classic=1 still opens the classic layout.
-   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address.
-   Nothing is remembered: the switch is read from the address on every page load. */
-const WALK_DEFAULT = false;
-const WALK_MODE = (function(){
-  if (DEALER_MODE) return false;
-  try {
-    const qs = new URLSearchParams(window.location.search || '');
-    if (qs.get('classic') === '1') return false;
-    if (qs.get('walk') === '1') return true;
-  } catch(e){}
-  return WALK_DEFAULT;
-})();
+   uses; nothing is copied. Its own parts are the WALKTHROUGH block near the end of this script,
+   <style id="wb-walk-styles">, and the small switch script in the <head>.
+   THE SWITCH IS IN THE <head>: const WALK_DEFAULT (false = classic for everyone, the walkthrough
+   only on ?walk=1; true = the walkthrough for everyone, ?classic=1 for the classic layout). That
+   script works out WALK_PICK from the address before the page first paints. Here it is only read:
+   if that script were ever missing, this page is simply the classic layout.
+   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address. */
+const WALK_MODE = (typeof WALK_PICK === 'boolean' && WALK_PICK === true) && !DEALER_MODE;
 const PRICE_UNLOCK_KEY = 'wb_price_unlocked_v1';   /* RETIRED 2026-11-13. The first day's version remembered a submit in localStorage under this name, so a browser that had submitted once saw prices for good. Stephen: prices are hidden on EVERY visit and show only after a submit in that visit. Nothing is written under this name any more; it is kept only so the old flag can be removed below. */
 const PRICE_LOCK_ON = (function(){
   const PREVIEW_KEY = 'wbPriceLockPreview';
