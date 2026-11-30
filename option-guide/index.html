@@ -662,7 +662,9 @@ body{ background:none; }
     /* Publish the real header height as --wb-navtop, so the page's own sticky parts sit BELOW the
        site header. Measured, not hardcoded (the nav wraps to two rows at some widths), on load
        and on resize. */
-    var wbNav = document.querySelector("nav.nav");
+    /* the whole sticky header, not just the nav bar: a seasonal bar (the holiday shipping bar, 2026-11-30)
+       rides inside the same sticky wrapper, and the page's own sticky parts were tucking under it */
+    var wbNav = document.getElementById("siteHeaderWrap") || document.querySelector("nav.nav");
     var wbSetNavTop = function () {
       var h = wbNav ? Math.round(wbNav.getBoundingClientRect().height) : 0;
       document.documentElement.style.setProperty("--wb-navtop", h + "px");

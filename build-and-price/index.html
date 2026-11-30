@@ -926,7 +926,9 @@
    The screen rules sit inside @media screen ON PURPOSE: printing falls through to the
    classic print rules above, so the build sheet alone prints whatever screen is showing. */
 @media screen{
-  html.wb-walk .cfg-wrap{grid-template-columns:minmax(0,1fr); max-width:900px; gap:0; padding-bottom:26px;}
+  /* one column, at least a window tall, with the Back / Next bar at its foot: so on a short screen the
+     bar stays at the bottom of the window and the site footer stays below it, out of view (2026-11-30) */
+  html.wb-walk .cfg-wrap{display:flex; flex-direction:column; align-items:stretch; max-width:900px; gap:0; padding-bottom:26px; min-height:calc(100vh + 40px);}
   html.wb-walk main{display:flex; flex-direction:column; min-width:0;}
   html.wb-walk .step, html.wb-walk .cfg-flourish, html.wb-walk .mbar,
   html.wb-walk .step .stephead, html.wb-walk .stepnum{display:none;}
@@ -980,6 +982,23 @@
   html.wb-walk[data-walk-peek] .sheet .acts{display:none;}
   html.wb-walk .walkscrim{position:fixed; inset:0; z-index:1000; background:rgba(20,30,40,.45);}
   html.wb-walk .walkscrim[hidden]{display:none;}
+  /* COMPUTER SCREENS: the build sheet rides at the side while they walk (Tyler's idea, Stephen's word,
+     2026-11-30). Its own button hides it and "View build so far" brings it back. On phones and narrow
+     windows it stays hidden until that button is pressed (the slide-over above). The script sets
+     html[data-walk-side] only above 1000px, only while it is open, and never on the last screen, where
+     the build sheet IS the screen. */
+  html.wb-walk[data-walk-side] .cfg-wrap{display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-rows:auto 1fr; column-gap:30px; max-width:1220px;}
+  html.wb-walk[data-walk-side] .cfg-wrap > main{grid-column:1; grid-row:1;}
+  html.wb-walk[data-walk-side] .walknav{grid-column:1; grid-row:2; align-self:end;}
+  html.wb-walk[data-walk-side] .cfg-rail{
+    display:block; grid-column:2; grid-row:1 / span 2; align-self:start; width:auto;
+    position:sticky; top:calc(var(--wb-navtop) + 16px); max-height:calc(100vh - var(--wb-navtop) - 32px); overflow-y:auto;
+  }
+  html.wb-walk[data-walk-side] .walkpeekhd{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 10px;}
+  html.wb-walk[data-walk-side] .walkpeekhd b{font-size:16px;}
+  html.wb-walk[data-walk-side] .walkpeekhd .walkbtn{padding:6px 12px; font-size:12px;}
+  html.wb-walk[data-walk-side] .sheet .custpanel,
+  html.wb-walk[data-walk-side] .sheet .acts{display:none;}
   /* the contact boxes sit inside the build sheet on the last screen, between the total and the
      submit button (the script MOVES #custPanel there; it is the same node, honeypot included) */
   html.wb-walk .sheet .custpanel{
@@ -1016,7 +1035,7 @@
   /* Back / Next bar: under the panel, held at the bottom of the window so Next is always in reach.
      z-index 29 keeps it under the page's own floating layers. */
   html.wb-walk .walknav{
-    position:sticky; bottom:0; z-index:29; margin-top:4px; padding:12px 0 16px; background:var(--paper);
+    position:sticky; bottom:0; z-index:29; margin-top:auto; padding:12px 0 16px; background:var(--paper);
     border-top:1px solid var(--rule); box-shadow:0 -12px 14px -14px rgba(20,30,40,.22);
   }
   html.wb-walk .walktop{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px;}
@@ -1033,8 +1052,12 @@
   }
   html.wb-walk .walkbtn:hover{background:var(--ink); color:#fff;}
   html.wb-walk .walkbtn[hidden], html.wb-walk .walkskip[hidden]{display:none;}
-  html.wb-walk .walkbtn.sofar .wv{font-family:var(--mono); margin-left:8px;}
-  html.wb-walk .walkbtn.sofar .wv:empty{display:none;}
+  /* "View build so far": a list icon in front of the words, no number on it */
+  html.wb-walk .walkbtn.sofar .wl::before{
+    content:''; display:inline-block; width:13px; height:15px; margin-right:8px; vertical-align:-2px; background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath fill-rule='evenodd' d='M4 0h5v2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h3V0zm1 1v2h3V1H5zM1.5 3.5v10h10v-10H9V4H4v-.5H1.5zM3 6.5h7v1.2H3V6.5zm0 2.6h7v1.2H3V9.1zm0 2.6h4.5v1.2H3v-1.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath fill-rule='evenodd' d='M4 0h5v2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h3V0zm1 1v2h3V1H5zM1.5 3.5v10h10v-10H9V4H4v-.5H1.5zM3 6.5h7v1.2H3V6.5zm0 2.6h7v1.2H3V9.1zm0 2.6h4.5v1.2H3v-1.2z'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
   html.wb-walk .walkbtn.next{min-width:112px; background:var(--buoy); border-color:var(--buoy); color:#fff; box-shadow:0 2px 0 var(--buoy-deep);}
   html.wb-walk .walkbtn.next:hover{background:var(--buoy-deep); border-color:var(--buoy-deep); color:#fff;}
   html.wb-walk .walkbtn.next[aria-disabled="true"]{opacity:.55;}
@@ -1117,6 +1140,59 @@
      right under it says the same thing in full */
   @media (max-width:480px) and (max-height:780px){
     html.wb-walk .mast .tag{display:none;}
+  }
+  /* PHONE POLISH (2026-11-30). An audit walked every screen of three boats at 360 to 390px wide. Nothing
+     overflowed, nothing was cut off and the bar covered nothing; what it found were things a thumb
+     or an eye trips on. Walkthrough only, 640px and narrower.
+     TAP TARGETS: about 40px high wherever a thumb lands. */
+  @media (max-width:640px){
+    /* option rows: the row's own padding moves into the label, so the whole row height takes the tap */
+    html.wb-walk .optrow{padding-top:0; padding-bottom:0; flex-wrap:wrap;}
+    html.wb-walk .optrow label{padding:13px 0; min-height:46px;}
+    html.wb-walk .optrow .pr{margin-top:15px;}
+    /* why an option is unavailable: its own line under the name, at a size and strength that reads
+       (it was a 9.5px tag inside a row faded to 42%) */
+    html.wb-walk .optrow.off{opacity:1;}
+    html.wb-walk .optrow.off label, html.wb-walk .optrow.off .pr{opacity:.45;}
+    html.wb-walk .optrow .lockwhy{
+      flex:0 0 100%; order:3; border:0; background:none; padding:0 0 12px 28px; margin-top:-8px;
+      font-size:12px; letter-spacing:.04em; line-height:1.35; text-align:left; white-space:normal;
+    }
+    /* quantity steppers: on their own line when shown; no blank line under the name when hidden
+       (the markup puts a line break in front of every stepper, ticked or not) */
+    html.wb-walk .optrow .ot br{display:none;}
+    html.wb-walk .qty.on{display:flex; width:-moz-fit-content; width:fit-content;}
+    html.wb-walk .qty{margin-top:8px;}
+    html.wb-walk .qty button{width:40px; height:40px; font-size:19px;}
+    html.wb-walk .qty input.n{width:54px; height:40px; padding:0 2px; font-size:15px;}
+    /* the bar: the "skip the rest" link gets a taller hit area without moving */
+    html.wb-walk .walkskip{padding:10px 4px; margin:-10px -4px -2px;}
+    html.wb-walk .walklock{font-size:12px;}
+    /* progress line: clear air above it, so nothing peeks out from under the site header when a
+       screen starts at the top of the window */
+    html.wb-walk .walkhead{margin-top:14px;}
+    html.wb-walk .walkcount, html.wb-walk .walkgroups .wof{font-size:12px;}
+    html.wb-walk .walkchip{font-size:12.5px;}
+    html.wb-walk button.walkchip{min-height:36px; padding:7px 12px;}
+    html.wb-walk .walkgroups .walkchip{font-size:12px;}
+    html.wb-walk .walkgroups button.walkchip{min-height:34px; padding:6px 10px;}
+    /* trailer filters, the custom-request button, the remove mark and the two links on the build sheet */
+    html.wb-walk #trailerStep .bchip{min-height:38px; padding-top:8px; padding-bottom:8px;}
+    html.wb-walk .customadd .addbtn{min-height:44px;}
+    html.wb-walk .sline .rm{font-size:16px; padding:9px 9px; margin:-9px -7px -9px 0;}
+    html.wb-walk #lockHint, html.wb-walk #lockSheetLink{display:inline-block; padding:9px 0;}
+    /* SMALL PRINT: nothing a customer reads is under 12px on a phone */
+    html.wb-walk .optrow .ot .nt, html.wb-walk .optnote, html.wb-walk .engnote, html.wb-walk .custnote,
+    html.wb-walk #trailerNote, html.wb-walk #customEmpty, html.wb-walk .choice .from, html.wb-walk .choice .ck,
+    html.wb-walk .engrow .nt, html.wb-walk .stdfeat .inc, html.wb-walk .stdfeat h3, html.wb-walk .featcol h3,
+    html.wb-walk .custfield label, html.wb-walk .custpanel .lbl, html.wb-walk .custpanel .req,
+    html.wb-walk .sheet .co2, html.wb-walk .sline .l2, html.wb-walk #totalSub,
+    html.wb-walk #trailerStep .grouplbl, html.wb-walk #trailerStep small, html.wb-walk #trailerStep .fl,
+    html.wb-walk #trailerStep .fitchip,
+    html.wb-walk .optrow .ot .req, html.wb-walk .engrow .pr span, html.wb-walk .customadd label,
+    html.wb-walk .sheet .acts .bs, html.wb-walk .cfg-rail .finefoot,
+    html.wb-walk #trailerStep .mrow .nm small, html.wb-walk #trailerStep .mrow .from .fl,
+    html.wb-walk #trailerStep .mrow .capchip, html.wb-walk #trailerStep summary .count{font-size:12px;}
   }
 }
 @media print{ .walkhead, .walknav, .walkpeekhd, .walkscrim{display:none !important;} }
@@ -4013,8 +4089,10 @@ const WALK_COPY = {
   skip:     'Skip →',
   skipRest: 'Skip the rest',        /* the link reads skipRest + skipRestTail; a narrow phone shows skipRest alone */
   skipRestTail: ' of the options',
-  soFar:    'Your build so far',
+  soFar:    'Your build so far',       /* the heading of the list that opens */
+  soFarBtn: 'View build so far',       /* the button that opens it */
   close:    'Close',
+  hide:     '✕ Hide',            /* the same button while the build sheet rides at the side on a computer screen */
   need:     {drive:'Choose Outboard, Inboard or Offshore to keep going.',
              agency:'Agency and commercial builds are set up with our sales team — use the email or phone button above. To build online, choose Outboard, Inboard or Offshore.',
              model:'Choose a boat to keep going.', style:'Choose a model to keep going.', len:'Choose a length to keep going.',
@@ -4026,7 +4104,8 @@ const WALK_FOCUS_BOXES = ['driveCards', 'modelCards', 'styleCards', 'lenCards', 
 const WALK_FOCUSABLE = 'button, input, select, textarea, a[href]';
 let walkCur = 'drive';       /* the screen that is showing: drive | model | style | len | power | cat:<category id> | vinyl | trailer | extras | sheet */
 let walkOn = false;          /* true once the walkthrough's own elements exist */
-let walkPeekOpen = false;    /* "Your build so far" is open */
+let walkPeekOpen = false;    /* "Your build so far" is open as a slide-over (phones and narrow windows) */
+let walkSideOpen = true;     /* computer screens: the build sheet rides at the side until they hide it (this page load only) */
 let walkSig = '';            /* what the progress line was last drawn for */
 let walkSaid = '';           /* the "choose X to keep going" line, cleared once that screen is answered */
 let walkFocus = null;        /* where the keyboard was, so a re-drawn list can hand it back */
@@ -4116,6 +4195,8 @@ function walkChip(text, go, on){
   return b;
 }
 /* put the page in step with walkCur: which section shows, the progress line, the heading, the bar */
+/* a computer-size window: the build sheet can ride at the side (the same 1000px line the layout's own rules use) */
+function walkWide(){ try { return window.matchMedia('(min-width:1001px)').matches; } catch(e){ return false; } }
 function walkPaint(){
   if (!walkOn) return;
   const root = document.documentElement;
@@ -4127,7 +4208,11 @@ function walkPaint(){
   const kind = isCat ? 'cat' : walkCur;
   if (root.getAttribute('data-walk') !== kind) root.setAttribute('data-walk', kind);
   root.toggleAttribute('data-walk-agency', state.drive === 'agency');
+  if (walkPeekOpen && walkWide()){ walkPeekOpen = false; walkEl.scrim.hidden = true; root.style.overflow = ''; }   /* the window was widened with the slide-over open */
   root.toggleAttribute('data-walk-peek', walkPeekOpen);
+  const side = walkWide() && walkSideOpen && walkCur !== 'sheet';
+  root.toggleAttribute('data-walk-side', side);
+  walkText(walkEl.peekClose, side ? WALK_COPY.hide : WALK_COPY.close);
   /* one option category on screen: everything but it is hidden, and its fold is opened (renderOptions
      keeps a fold open across its own re-draws once the id is in openCats) */
   const sel = isCat ? '#optCats details.optcat[data-cat="' + cid.replace(/["\\]/g, '\\$&') + '"]' : '';
@@ -4182,22 +4267,40 @@ function walkPaint(){
   walkText(walkEl.lock, (PRICE_LOCK_ON && pricesHidden() && !last) ? LOCK_COPY.hint : '');
   walkEl.back.hidden = list.indexOf(walkCur) <= 0;
   walkEl.skipRest.hidden = !(isCat && ci < cats.length - 1);
-  walkEl.sofar.hidden = last;
+  walkEl.sofar.hidden = last || side;   /* at the side already: nothing to open */
   walkEl.next.hidden = last;
   const skippable = !last && ['drive', 'model', 'style', 'len', 'power'].indexOf(walkCur) < 0;
   walkText(walkEl.next, (skippable && !walkPicked(walkCur)) ? WALK_COPY.skip : WALK_COPY.next);
   if (need) walkEl.next.setAttribute('aria-disabled', 'true'); else walkEl.next.removeAttribute('aria-disabled');
-  const tot = $('#totalVal').textContent;   /* already masked while prices are hidden: renderSheet() wrote it with dfmt() */
-  walkText(walkEl.total, tot === '$0' ? '' : tot);
 }
-/* a new screen starts at its top: the keyboard goes to the heading, and the progress line is brought
-   to just under the site header (measured, because that header sticks and its height changes) */
+/* a new screen: the keyboard goes to its heading, and the page moves only as far as the screen needs.
+   (Until 2026-11-30 every Next put the progress line at the top of the window. On a short screen that
+   scrolled the page down until the site footer filled the bottom, on every press - Tyler's report.)
+   - Its start is above the window (they had scrolled down a long list): bring the start to just under
+     the site header (measured, because that header sticks and its height changes).
+   - Its start is in view: move down only as far as it takes to show the whole screen above the
+     Back / Next bar, and never past its start. A screen that already fits is left exactly where it is.
+   The move is instant: the site scrolls smoothly by default (house.css), which read as a bounce here. */
 function walkFocusTitle(){
   try { walkEl.title.focus({preventScroll:true}); } catch(e){ try { walkEl.title.focus(); } catch(e2){} }
   try {
     const hw = document.getElementById('siteHeaderWrap');
     const hh = (hw && window.getComputedStyle(hw).position === 'sticky') ? hw.getBoundingClientRect().height : 0;
-    window.scrollTo(0, Math.max(0, Math.round(walkEl.head.getBoundingClientRect().top + window.pageYOffset - hh - 12)));
+    let dy = walkEl.head.getBoundingClientRect().top - (hh + 12);
+    if (dy > 0){
+      const rail = $('#railTop');
+      let bottom = document.querySelector('.cfg-wrap > main').getBoundingClientRect().bottom;
+      if (rail && walkCur === 'sheet') bottom = Math.max(bottom, rail.getBoundingClientRect().bottom);   /* only on the last screen is the build sheet the screen itself */
+      const over = bottom - (window.innerHeight - walkEl.nav.getBoundingClientRect().height);
+      dy = Math.max(0, Math.min(dy, Math.ceil(over)));
+    }
+    dy = Math.round(dy);
+    if (dy !== 0){
+      const root = document.documentElement, was = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, Math.max(0, Math.round(window.pageYOffset + dy)));
+      root.style.scrollBehavior = was;
+    }
   } catch(e){}
 }
 /* show a screen. A wanted screen past an unanswered required one becomes that required one. */
@@ -4228,6 +4331,12 @@ function walkBack(){
   if (i > 0) walkGo(list[i - 1]);
 }
 function walkPeek(open){
+  if (walkOn && walkWide()){
+    /* computer screens: the button shows or hides the build sheet at the side, for the rest of this visit */
+    walkSideOpen = !!open; walkPaint();
+    try { (open ? walkEl.peekClose : walkEl.sofar).focus({preventScroll:true}); } catch(e){}
+    return;
+  }
   open = !!open && walkCur !== 'sheet';
   if (!walkOn || open === walkPeekOpen) return;
   walkPeekOpen = open;
@@ -4354,9 +4463,10 @@ function walkStart(){
   const row = mk('div', 'walkrow');
   walkEl.back = mk('button', 'walkbtn back', WALK_COPY.back); walkEl.back.type = 'button'; walkEl.back.id = 'walkBack';
   walkEl.sofar = mk('button', 'walkbtn sofar'); walkEl.sofar.type = 'button'; walkEl.sofar.id = 'walkSoFar';
-  walkEl.sofar.appendChild(mk('span', 'wl', WALK_COPY.soFar));
-  walkEl.total = mk('span', 'wv'); walkEl.total.id = 'walkTotal';
-  walkEl.sofar.appendChild(walkEl.total);
+  /* No number on this button (Stephen and Tyler, 2026-11-30): with the running total on it, it read as a
+     price readout. It says what it does and carries a list icon; the total is on the build sheet it opens. */
+  walkEl.sofar.appendChild(mk('span', 'wl', WALK_COPY.soFarBtn));
+  walkEl.sofar.setAttribute('aria-haspopup', 'dialog');
   walkEl.next = mk('button', 'walkbtn next', WALK_COPY.next); walkEl.next.type = 'button'; walkEl.next.id = 'walkNext';
   row.appendChild(walkEl.back); row.appendChild(mk('span', 'walkgap')); row.appendChild(walkEl.sofar); row.appendChild(walkEl.next);
   walkEl.nav.appendChild(top); walkEl.nav.appendChild(row);
@@ -4380,6 +4490,7 @@ function walkStart(){
   /* typing a note or a custom request changes Skip to Next; neither re-draws the build sheet */
   $('#buildNotes').addEventListener('input', walkPaint);
   $('#customName').addEventListener('input', walkPaint);
+  window.addEventListener('resize', walkPaint);   /* crossing the computer / phone line moves the build sheet between the side and the button */
   /* capture phase: these run before the control's own handler, so before sync() re-draws anything */
   const noteFocus = keep => () => {
     const a = document.activeElement;
@@ -5003,7 +5114,9 @@ body{margin:0; border:none; outline:none;}
     /* Publish the real header height as --wb-navtop, so the page's own sticky parts sit BELOW the
        site header. Measured, not hardcoded (the nav wraps to two rows at some widths), on load
        and on resize. */
-    var wbNav = document.querySelector("nav.nav");
+    /* the whole sticky header, not just the nav bar: a seasonal bar (the holiday shipping bar, 2026-11-30)
+       rides inside the same sticky wrapper, and the page's own sticky parts were tucking under it */
+    var wbNav = document.getElementById("siteHeaderWrap") || document.querySelector("nav.nav");
     var wbSetNavTop = function () {
       document.documentElement.style.setProperty("--wb-navtop",
         (wbNav ? Math.round(wbNav.getBoundingClientRect().height) : 0) + "px");
