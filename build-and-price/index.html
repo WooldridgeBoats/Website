@@ -1144,7 +1144,7 @@
    Nothing is remembered: this is read from the address on every page load.
    It is decided here, in the <head>, so the right layout is in place before the page first
    paints (otherwise the ten stacked sections flash before they fold into one screen). */
-const WALK_DEFAULT = false;
+const WALK_DEFAULT = true;
 const WALK_PICK = (function(){
   try {
     const qs = new URLSearchParams(window.location.search || '');
