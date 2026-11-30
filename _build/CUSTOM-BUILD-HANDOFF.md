@@ -191,6 +191,9 @@ don't load and screenshots come out blank; check the DOM, or use `_build/snap.sw
   show kits customers have built."
 - Master `RIVER RAT-WEB/`: `HERO-RIVER RAT.jpg`, `RIVER RAT/NN-RIVER RAT.jpg` + GALLERY-THUMB,
   `RIVER RAT-MOBILE/NN-RIVER RAT-MOBILE.jpg`. Build: `_build/build_riverrat.sh` (re-run when photos are added).
+- **Cache-proof names (2026-11-30):** photos build as `riverrat-<md5>-NN.jpg` (desktop + mobile) so a swapped
+  photo gets a new URL; Cloudflare held the old same-named ones ~2 days. Hero + cover `<img>` carry `?v=<md5>`.
+  Don't use `?v=` on gallery links: gallery.js only treats links ending `.jpg` as viewer photos.
 - Hero strip "RIVER RAT — DIY KIT" / "CUSTOMER BUILD"; card "River Rat DIY Kit / Customer builds".
 
 ### Landing Craft (2026-10-08)

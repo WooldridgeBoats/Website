@@ -8,8 +8,11 @@
 # does the same job for a one-gallery page:
 #   HERO-*.jpg                  -> hero-riverrat.jpg (+ thumbs/hero.jpg)
 #   <folder>/GALLERY-THUMB*.jpg -> thumbs/cover.jpg (the gallery card)
-#   <folder>/NN-*.jpg           -> riverrat-NN.jpg + 800px thumb
-#   <folder>-MOBILE/NN-*.jpg    -> mobile/riverrat-NN.jpg + 400px thumb (copied as-is)
+#   <folder>/NN-*.jpg           -> riverrat-<hash>-NN.jpg + 800px thumb
+#   <folder>-MOBILE/NN-*.jpg    -> mobile/riverrat-<hash>-NN.jpg + 400px thumb (copied as-is)
+# Gallery photos are named riverrat-<md5 of the master>-NN.jpg so a changed photo gets a NEW URL
+# (Cloudflare held the old same-named photos ~2 days, 2026-11-30; gallery.js needs links ending .jpg,
+# so a ?v= tag would break the viewer). The hero + cover <img> carry ?v=<md5> instead.
 # then rewrites the page's gallery block, WB_COVERS + WB_MOBILE (both keyed "all",
 # gallery.js's no-length key), regenerates provenance, photo-data.js and the stamps.
 #
@@ -39,13 +42,13 @@ echo "  hero: $(basename "${HEROES[0]}")"
 COV=""
 if [ "${#COVERS[@]}" -gt 0 ]; then
   sips -s format jpeg -Z 800 "${COVERS[0]}" --out "$DEST/thumbs/cover.jpg" >/dev/null 2>&1
-  COV="\"all\":\"../../assets/photos/$SLUG/thumbs/cover.jpg\""
+  COV="\"all\":\"../../assets/photos/$SLUG/thumbs/cover.jpg?v=$(md5 -q "$DEST/thumbs/cover.jpg" | cut -c1-8)\""
   echo "  cover: $(basename "${COVERS[0]}")"
 fi
 
 GAL="$(mktemp)"; n=0
 for f in "$DESK"[0-9][0-9]-*.jpg; do
-  nn="$(basename "$f" | grep -oE '^[0-9]{2}')"; dest="riverrat-$nn.jpg"
+  nn="$(basename "$f" | grep -oE '^[0-9]{2}')"; dest="riverrat-$(md5 -q "$f" | cut -c1-8)-$nn.jpg"
   cp "$f" "$DEST/$dest"
   sips -s format jpeg -Z 800 "$f" --out "$DEST/thumbs/$dest" >/dev/null 2>&1
   printf '          <a href="../../assets/photos/%s/%s"><img src="../../assets/photos/%s/thumbs/%s" alt="River Rat DIY Kit &#8212; customer build %s" loading="lazy"><span class="gcap"><b>River Rat DIY Kit</b></span></a>\n' \
@@ -57,7 +60,7 @@ echo "  desktop photos: $n"
 MOBJ=""; m=0
 if [ -n "$MOB" ]; then
   for f in "$MOB"[0-9][0-9]-*.jpg; do
-    nn="$(basename "$f" | grep -oE '^[0-9]{2}')"; dest="riverrat-$nn.jpg"
+    nn="$(basename "$f" | grep -oE '^[0-9]{2}')"; dest="riverrat-$(md5 -q "$f" | cut -c1-8)-$nn.jpg"
     cp "$f" "$DEST/mobile/$dest"
     sips -s format jpeg -Z 400 "$f" --out "$DEST/mobile/thumbs/$dest" >/dev/null 2>&1
     MOBJ="$MOBJ{\"f\":\"$dest\",\"cfg\":\"\",\"hull\":\"\"},"
@@ -67,12 +70,13 @@ fi
 shopt -u nullglob
 echo "  phone photos: $m"
 
-COV="$COV" MOBJ="${MOBJ%,}" SLUG="$SLUG" GALF="$GAL" perl - "$PAGE" <<'PERL'
+HEROV="$(md5 -q "$DEST/hero-riverrat.jpg" | cut -c1-8)" COV="$COV" MOBJ="${MOBJ%,}" SLUG="$SLUG" GALF="$GAL" perl - "$PAGE" <<'PERL'
 use strict; use warnings;
 my $page=shift; my %E=%ENV;
 open my $g,'<',$E{GALF} or die $!; local $/; my $gal=<$g>; close $g; chomp $gal;
 open my $f,'<',$page or die $!; my $h=<$f>; close $f;
 $h =~ s{<div class="gallery captioned">.*?</div>}{<div class="gallery captioned">\n$gal\n        </div>}s or die "no gallery block in the page\n";
+$h =~ s{(src="\.\./\.\./assets/photos/$E{SLUG}/hero-riverrat\.jpg)(\?v=[0-9a-f]+)?"}{$1?v=$E{HEROV}"};
 $h =~ s{<script>window\.WB_COVERS=.*?</script>\n?}{}s;
 $h =~ s{<script>window\.WB_MOBILE=.*?</script>\n?}{}s;
 my $tags = qq{<script>window.WB_COVERS={"$E{SLUG}":{$E{COV}}};</script>\n};
