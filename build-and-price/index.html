@@ -928,6 +928,169 @@
   .linesfoot .lf-hull path{stroke-width:1.1;}
   .lf-cap{font-family:var(--mono); font-size:13px; font-weight:700; fill:var(--ink); letter-spacing:2.5px;}
 </style>
+<style id="wb-walk-styles">
+/* ══ WALKTHROUGH (Stephen's rulings, 2026-11-30) ══════════════════════════════════════
+   One decision per screen, over this SAME page (see WALKTHROUGH in the main script).
+   Every screen rule is scoped to html.wb-walk, a class only the main script sets, and only
+   when WALK_MODE is on (?walk=1 today; never on ?dealer=1 or ?classic=1). Without that
+   class nothing here applies and the page is the classic one-page layout.
+   Which screen shows is html[data-walk]; the script only sets attributes, so a re-draw of
+   any list (sync() rebuilds them on every click) cannot lose the customer's place.
+   The screen rules sit inside @media screen ON PURPOSE: printing falls through to the
+   classic print rules above, so the build sheet alone prints whatever screen is showing. */
+@media screen{
+  html.wb-walk .cfg-wrap{grid-template-columns:minmax(0,1fr); max-width:900px; gap:0; padding-bottom:26px;}
+  html.wb-walk main{display:flex; flex-direction:column; min-width:0;}
+  html.wb-walk .step, html.wb-walk .cfg-flourish, html.wb-walk .mbar,
+  html.wb-walk .step .stephead, html.wb-walk .stepnum{display:none;}
+  html.wb-walk .step{margin-bottom:18px;}
+  html.wb-walk[data-walk="drive"] #step0,
+  html.wb-walk[data-walk="model"] #step1,
+  html.wb-walk[data-walk="style"] #step2,
+  html.wb-walk[data-walk="len"] #step3,
+  html.wb-walk[data-walk="len"] #step2,
+  html.wb-walk[data-walk="power"] #step4,
+  html.wb-walk[data-walk="cat"] #step5,
+  html.wb-walk[data-walk="vinyl"] #stepVinyl,
+  html.wb-walk[data-walk="trailer"] #step7,
+  html.wb-walk[data-walk="extras"] #step6,
+  html.wb-walk[data-walk="extras"] #step8{display:block;}
+  /* Agency is the fourth choice on the first screen: its "configured with us directly" panel
+     (drawn inside the boat step by renderModelCards) shows right under the four cards */
+  html.wb-walk[data-walk="drive"][data-walk-agency] #step1{display:block;}
+  html.wb-walk[data-walk="drive"] #step1 #modelCards,
+  html.wb-walk[data-walk="drive"] #step1 #modelNotes{display:none;}
+  /* length screen: the standard-features fold rides along under the lengths, so a boat with
+     one configuration (which never sees the configuration screen) still shows it */
+  html.wb-walk[data-walk="len"] #step2{order:2;}
+  html.wb-walk[data-walk="len"] #step2 #styleCards{display:none;}
+  /* options: one category per screen. Which one is a one-line rule the script writes into
+     <style id="wbWalkDyn">; the category's own fold is opened and its summary bar hidden */
+  html.wb-walk #optCats .oghd{display:none;}
+  html.wb-walk #optCats .optgroup{margin:0;}
+  html.wb-walk #optCats details.optcat{margin-bottom:0;}
+  html.wb-walk #optCats details.optcat > summary{display:none;}
+  html.wb-walk #optCats details.optcat > .optbody{border-top:0;}
+  /* custom requests + notes share the last screen before the build sheet: two boxes, own headings */
+  html.wb-walk[data-walk="extras"] #step6 .stephead,
+  html.wb-walk[data-walk="extras"] #step8 .stephead{display:flex;}
+  html.wb-walk[data-walk="extras"] .step .stephead h2{font-size:17px;}
+
+  /* the build sheet: hidden while walking, the whole last screen at the end, and a slide-over
+     when "Your build so far" is pressed. It is the SAME .sheet (never inside a .step). */
+  html.wb-walk .cfg-rail{display:none; position:static;}
+  html.wb-walk[data-walk="sheet"] .cfg-rail{display:block; width:100%; max-width:720px; margin:0 auto;}
+  html.wb-walk .walkpeekhd{display:none;}
+  html.wb-walk[data-walk-peek] .cfg-rail{
+    display:block; position:fixed; top:0; right:0; bottom:0; left:auto; width:min(440px,100vw); max-width:none; margin:0;
+    z-index:1001; overflow-y:auto; background:var(--paper); padding:14px 14px 26px;
+    box-shadow:0 2px 6px rgba(20,30,40,.08), 0 16px 44px rgba(20,30,40,.14);
+  }
+  html.wb-walk[data-walk-peek] .walkpeekhd{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 12px;}
+  html.wb-walk .walkpeekhd b{font-family:'Rockwell',Georgia,'Times New Roman',serif; font-size:19px; font-weight:700;}
+  html.wb-walk[data-walk-peek] .sheet .custpanel,
+  html.wb-walk[data-walk-peek] .sheet .acts{display:none;}
+  html.wb-walk .walkscrim{position:fixed; inset:0; z-index:1000; background:rgba(20,30,40,.45);}
+  html.wb-walk .walkscrim[hidden]{display:none;}
+  /* the contact boxes sit inside the build sheet on the last screen, between the total and the
+     submit button (the script MOVES #custPanel there; it is the same node, honeypot included) */
+  html.wb-walk .sheet .custpanel{
+    border:0; border-top:1px solid var(--ink); border-radius:0; box-shadow:none; margin:0;
+    padding:16px 18px 16px; background:var(--card);
+  }
+  html.wb-walk .sheet .acts{padding-top:16px; border-top:1px solid var(--rule);}
+
+  /* progress line + screen heading */
+  html.wb-walk .walkhead{margin:0 0 2px;}
+  html.wb-walk .walkprog{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;}
+  html.wb-walk .walkprog ol{list-style:none; display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+  html.wb-walk .walkprog li{display:flex; align-items:center; gap:6px;}
+  html.wb-walk .walkprog li + li::before{content:'\203A'; color:var(--slate); font-size:14px; line-height:1;}
+  html.wb-walk .walkcount{
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--slate);
+  }
+  html.wb-walk .walkchip{
+    font-family:var(--sans); font-size:12px; font-weight:700; letter-spacing:.04em; line-height:1.3; white-space:nowrap;
+    color:var(--slate); background:none; border:1px solid transparent; border-radius:5px; padding:4px 9px;
+  }
+  html.wb-walk button.walkchip{cursor:pointer; color:var(--buoy); background:var(--card); border-color:var(--rule);}
+  html.wb-walk button.walkchip:hover{border-color:var(--buoy);}
+  html.wb-walk .walkchip.on{color:#fff; background:var(--buoy); border-color:var(--buoy);}
+  html.wb-walk .walkgroups{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin:8px 0 0;}
+  html.wb-walk .walkgroups[hidden]{display:none;}
+  html.wb-walk .walkgroups .walkchip{font-size:11.5px; font-weight:600; padding:2px 7px;}
+  html.wb-walk .walkgroups .wof{
+    margin-left:auto; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--slate); white-space:nowrap;
+  }
+  html.wb-walk .walktitle{margin:14px 0 14px; flex-wrap:wrap; row-gap:4px;}
+  html.wb-walk .walktitle h2{font-size:24px;}
+
+  /* Back / Next bar: under the panel, held at the bottom of the window so Next is always in reach.
+     z-index 29 sits just under the drawing-sheet frame (30), which runs across the bar's bottom padding. */
+  html.wb-walk .walknav{
+    position:sticky; bottom:0; z-index:29; margin-top:4px; padding:12px 0 30px; background:var(--paper);
+    border-top:1px solid var(--rule); box-shadow:0 -12px 14px -14px rgba(20,30,40,.22);
+  }
+  html.wb-walk .walktop{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px;}
+  html.wb-walk .walktop > *{margin-bottom:8px;}
+  html.wb-walk .walkmsg{flex:1 1 260px; font-size:13px; font-weight:700; line-height:1.4; color:var(--buoy-deep);}
+  html.wb-walk .walkmsg:empty{display:none;}
+  html.wb-walk .walklock{margin-left:auto; font-size:12px; font-weight:700; line-height:1.4; color:var(--buoy);}
+  html.wb-walk .walklock:empty{display:none;}
+  html.wb-walk .walkrow{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px;}
+  html.wb-walk .walkgap{flex:1;}
+  html.wb-walk .walkbtn{
+    border:2px solid #000; background:var(--card); color:var(--ink); border-radius:5px; cursor:pointer;
+    padding:10px 18px; font-size:13px; font-weight:700; letter-spacing:.03em; line-height:1.3; white-space:nowrap;
+  }
+  html.wb-walk .walkbtn:hover{background:var(--ink); color:#fff;}
+  html.wb-walk .walkbtn[hidden], html.wb-walk .walkskip[hidden]{display:none;}
+  html.wb-walk .walkbtn.sofar .wv{font-family:var(--mono); margin-left:8px;}
+  html.wb-walk .walkbtn.sofar .wv:empty{display:none;}
+  html.wb-walk .walkbtn.next{min-width:112px; background:var(--buoy); border-color:var(--buoy); color:#fff; box-shadow:0 2px 0 var(--buoy-deep);}
+  html.wb-walk .walkbtn.next:hover{background:var(--buoy-deep); border-color:var(--buoy-deep); color:#fff;}
+  html.wb-walk .walkbtn.next[aria-disabled="true"]{opacity:.55;}
+  html.wb-walk .walkskip{
+    background:none; border:0; padding:0 2px; cursor:pointer; white-space:nowrap;
+    font-family:var(--sans); font-size:13px; font-weight:700; line-height:1.4; color:var(--buoy); text-decoration:underline;
+  }
+  html.wb-walk .walklock:empty + .walkskip{margin-left:auto;}
+  html.wb-walk .toast{bottom:128px;}
+  /* phones and narrow windows: one panel with the bar fixed to the bottom of the screen
+     (where the classic "View build sheet" bar sits). Back, the build-so-far button, Next. */
+  @media (max-width:1000px){
+    html.wb-walk .cfg-wrap{padding-bottom:170px;}
+    html.wb-walk .walknav{
+      position:fixed; left:0; right:0; bottom:0; z-index:40; margin:0;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      border-top:1px solid var(--ink); box-shadow:0 -4px 14px rgba(33,43,49,.25);
+    }
+    html.wb-walk .walkrow{flex-wrap:nowrap; gap:8px;}
+    html.wb-walk .walkbtn{padding:10px 12px; font-size:12.5px;}
+    html.wb-walk .walkbtn.sofar{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    html.wb-walk .walkbtn.next{min-width:76px;}
+    html.wb-walk .walkgap{display:none;}
+    html.wb-walk .walktitle h2{font-size:21px;}
+  }
+  @media (max-width:640px){
+    /* the progress line shrinks to "Step 3 of 7" plus the part they are in */
+    html.wb-walk .walkprog li:not(.cur){display:none;}
+    html.wb-walk .walkprog li.cur::before{display:none;}
+    html.wb-walk .walkgroups .walkchip:not(.on){display:none;}
+  }
+  @media (max-width:480px){
+    html.wb-walk .walkbtn{padding:10px 9px; font-size:12px; letter-spacing:0;}
+    html.wb-walk .walkbtn.next{min-width:68px;}
+    /* one line above the buttons: the "skip the rest" link shortens, the price reminder shrinks a size */
+    html.wb-walk .walktop{gap:0 10px;}
+    html.wb-walk .walkmsg{flex-basis:100%;}
+    html.wb-walk .walklock{font-size:11px;}
+    html.wb-walk .walkskip{font-size:12px;}
+    html.wb-walk .walkskip .wtail{display:none;}
+  }
+}
+@media print{ .walkhead, .walknav, .walkpeekhd, .walkscrim{display:none !important;} }
+</style>
 <link rel="canonical" href="https://www.wooldridgeboats.com/build-and-price/">
 <link rel="icon" href="/favicon.ico?v=b2a8a002" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=b2a8a002">
@@ -1571,6 +1734,28 @@ const DEALER_MODE = (function(){
 })();
 const DEALER_GATE = DEALER_MODE && PRICE_LOCK;
 let dealerOpen = false;   /* true once the server accepted the code - this page load only */
+/* ════════ WALKTHROUGH (Stephen's rulings, 2026-11-30) ════════
+   A second way to SHOW this same page: one decision per screen (hull type, boat, model, length,
+   motor, each option category, vinyl, trailer, requests and notes, then the build sheet with the
+   contact boxes and the submit button). It is a presentation only. The state, the rules, the
+   prices, the price lock, the email text, the PDF and the send are the ones the classic layout
+   uses; nothing is copied. Its own parts are the WALKTHROUGH block near the end of this script and
+   <style id="wb-walk-styles">.
+   WALK_DEFAULT is the ONE switch. false = everyone gets the classic one-page layout, and the
+   walkthrough shows only on /build-and-price/?walk=1 (a preview, like ?pricelock=1). true = the
+   walkthrough is what everyone gets, and ?classic=1 still opens the classic layout.
+   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address.
+   Nothing is remembered: the switch is read from the address on every page load. */
+const WALK_DEFAULT = false;
+const WALK_MODE = (function(){
+  if (DEALER_MODE) return false;
+  try {
+    const qs = new URLSearchParams(window.location.search || '');
+    if (qs.get('classic') === '1') return false;
+    if (qs.get('walk') === '1') return true;
+  } catch(e){}
+  return WALK_DEFAULT;
+})();
 const PRICE_UNLOCK_KEY = 'wb_price_unlocked_v1';   /* RETIRED 2026-11-13. The first day's version remembered a submit in localStorage under this name, so a browser that had submitted once saw prices for good. Stephen: prices are hidden on EVERY visit and show only after a submit in that visit. Nothing is written under this name any more; it is kept only so the old flag can be removed below. */
 const PRICE_LOCK_ON = (function(){
   const PREVIEW_KEY = 'wbPriceLockPreview';
@@ -2585,6 +2770,7 @@ function renderSheet(){
       if (badge){ badge.textContent = n; badge.classList.toggle('on', n > 0); }
     }
   }
+  if (WALK_MODE) walkRefresh();   /* WALKTHROUGH: keep its progress line and Back / Next bar in step with the build (does nothing in the classic layout) */
 }
 
 /* ════════ CUSTOMER / CUSTOM ITEMS ════════ */
@@ -3025,6 +3211,7 @@ function renderLockUI(){
 }
 /* "the submit step": the five required fields at the top if any is missing, else the submit button */
 function goToSubmit(){
+  if (WALK_MODE && !walkShowSheet()) return;   /* WALKTHROUGH: the contact boxes and the submit button are on its last screen - open it first (it refuses, and says why, until a boat and motor are chosen) */
   const c = state.customer;
   if (!customerReady()){
     custTouched = true; renderCustomer();
@@ -3769,6 +3956,413 @@ if (DEALER_MODE){
   $('#dealerCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); dealerCheck(); } });
   dealerAsk();
 }
+
+/* ════════ WALKTHROUGH — one decision per screen (see WALKTHROUGH near the top) ════════
+   Runs only when WALK_MODE is on. It SHOWS the page's existing sections one at a time; it does not
+   draw them, price them or send them. What it adds: a progress line and a heading above the
+   panel, a Back / Next bar under it, and "Your build so far", which opens the same build sheet.
+   - Screens, in order: hull type, boat, model (left out when the boat has only one), length,
+     motor, one screen per option category the boat shows (the page's own order: OPTION_GROUPS),
+     vinyl, trailer, custom requests + notes, then the build sheet with the contact boxes.
+   - Required before Next works: hull type, boat, model, length and motor ("Hull only" counts; an
+     inboard's included engine counts). Everything after the motor can be skipped. The last screen
+     cannot be reached without those five, so a blank build cannot be submitted from here.
+     The classic layout's own rules are untouched.
+   - Which screen shows is two attributes on <html> plus one rule in <style id="wbWalkDyn">. The
+     lists themselves are re-drawn by sync() on every click, exactly as in the classic layout.
+   - #custPanel (the contact boxes, with the spam trap inside it) is MOVED into the build sheet,
+     above the buttons: the same node, so every listener and id keeps working. Nothing is rebuilt.
+   - Hooks into the rest of this script, both guarded by WALK_MODE: the last line of
+     renderSheet() calls walkRefresh(), and the first line of goToSubmit() calls walkShowSheet().
+   - The browser's Back button goes one screen back (history state only; the address, and the
+     #b= a shared link carries, are never changed).
+   Every customer-facing word the walkthrough adds is in WALK_COPY. */
+const WALK_COPY = {
+  stages:   {boat:'Boat', power:'Motor', opts:'Options', vinyl:'Vinyl color', trailer:'Trailer', extras:'Requests & notes', sheet:'Build sheet'},
+  progress: 'Where you are in your build',
+  count:    (i, n) => 'Step ' + i + ' of ' + n,
+  title:    {drive:'What are you building?', model:'Choose your boat', style:'Choose your model', len:'Choose your length',
+             power:'Choose your power', vinyl:'Vinyl color', trailer:'Configure a trailer',
+             extras:'Custom requests and notes', sheet:'Your build sheet'},
+  hint:     {drive:'pick one to start', style: nm => 'how your ' + nm + ' is laid out', len:'', power:'motor price adds to hull price',
+             cat:'prices are installed unless noted · items marked CALL are priced on request · skip anything you don’t need',
+             vinyl:'interior upholstery · optional', trailer:'EZ Loader · optional', extras:'both optional'},
+  optOf:    (i, n) => 'option screen ' + i + ' of ' + n,
+  back:     '← Back',
+  next:     'Next →',
+  skip:     'Skip →',
+  skipRest: 'Skip the rest',        /* the link reads skipRest + skipRestTail; a narrow phone shows skipRest alone */
+  skipRestTail: ' of the options',
+  soFar:    'Your build so far',
+  close:    'Close',
+  need:     {drive:'Choose Outboard, Inboard or Offshore to keep going.',
+             agency:'Agency and commercial builds are set up with our sales team — use the email or phone button above. To build online, choose Outboard, Inboard or Offshore.',
+             model:'Choose a boat to keep going.', style:'Choose a model to keep going.', len:'Choose a length to keep going.',
+             power:'Choose a motor to keep going.', powerHull:'Choose a motor, or “Hull only”, to keep going.'},
+  finishFirst: 'Choose your boat, model, length and motor first — then your build sheet opens.'
+};
+const WALK_STAGES = ['boat', 'power', 'opts', 'vinyl', 'trailer', 'extras', 'sheet'];
+const WALK_FOCUS_BOXES = ['driveCards', 'modelCards', 'styleCards', 'lenCards', 'engineList', 'vinylRow', 'customList', 'trList', 'sheetLines'];
+const WALK_FOCUSABLE = 'button, input, select, textarea, a[href]';
+let walkCur = 'drive';       /* the screen that is showing: drive | model | style | len | power | cat:<category id> | vinyl | trailer | extras | sheet */
+let walkOn = false;          /* true once the walkthrough's own elements exist */
+let walkPeekOpen = false;    /* "Your build so far" is open */
+let walkSig = '';            /* what the progress line was last drawn for */
+let walkSaid = '';           /* the "choose X to keep going" line, cleared once that screen is answered */
+let walkFocus = null;        /* where the keyboard was, so a re-drawn list can hand it back */
+const walkEl = {};
+
+/* the option categories this boat shows, in the page's own order - the same walk renderOptions() does */
+function walkCatList(){
+  const m = curModel(), out = [];
+  if (!m) return out;
+  const byName = {};
+  for (const cat of m.cats) byName[cat.name] = cat;
+  for (const grp of OPTION_GROUPS) for (const n of grp.cats) if (byName[n]) out.push({cat:byName[n], grp:grp.nm});
+  return out;
+}
+function walkScreens(){
+  const m = curModel();
+  const list = ['drive', 'model'];
+  if (!m || m.styles.length > 1 || !curStyle()) list.push('style');   /* a one-model boat is answered by enforce(): no empty screen to click through */
+  list.push('len', 'power');
+  for (const c of walkCatList()) list.push('cat:' + c.cat.id);
+  list.push('vinyl', 'trailer', 'extras', 'sheet');
+  return list;
+}
+/* the first required screen that is not answered yet, or null when all five are */
+function walkMissing(){
+  const dc = DRIVE_CATS.find(c => c.id === state.drive);
+  if (!dc || dc.kind !== 'models') return 'drive';
+  const m = curModel();
+  if (!m || m.drive !== state.drive) return 'model';   /* a boat left over from another hull type does not count */
+  if (!curStyle()) return 'style';
+  if (!state.len || m.lengths.indexOf(state.len) < 0) return 'len';
+  if (!state.engine) return 'power';
+  return null;
+}
+/* the screen to show for a wanted one: never past the first unanswered required screen */
+function walkClamp(id){
+  const list = walkScreens();
+  let i = list.indexOf(id);
+  if (i < 0){
+    if (id === 'style') i = list.indexOf('len');
+    else if (String(id).indexOf('cat:') === 0){ i = list.findIndex(x => x.indexOf('cat:') === 0); if (i < 0) i = list.indexOf('vinyl'); }
+    else i = 0;
+  }
+  const miss = walkMissing();
+  if (miss){ const mi = list.indexOf(miss); if (mi >= 0 && i > mi) i = mi; }
+  return list[i];
+}
+function walkStageOf(id){
+  return id.indexOf('cat:') === 0 ? 'opts' : (id === 'drive' || id === 'model' || id === 'style' || id === 'len') ? 'boat' : id;
+}
+function walkStageFirst(stage, list){
+  return stage === 'boat' ? 'drive' : stage === 'opts' ? (list.find(x => x.indexOf('cat:') === 0) || 'vinyl') : stage;
+}
+/* is anything picked on this (skippable) screen? Decides whether the button reads Next or Skip. */
+function walkPicked(id){
+  const m = curModel();
+  if (id.indexOf('cat:') === 0){
+    const cid = id.slice(4);
+    const cat = m ? m.cats.find(c => c.id === cid) : null;
+    if (!cat) return false;
+    if (cat.items.some(it => !!state.opts[it.id])) return true;
+    const rit = state.radios[cid] ? m.itemIndex[state.radios[cid]] : null;
+    return !!(rit && !rit.included);
+  }
+  if (id === 'vinyl') return !!vinylCurrent();
+  if (id === 'trailer') return !!state.trailer;
+  if (id === 'extras'){
+    const v = vinylCurrent();
+    return state.custom.some(c => c !== v) || state.notesText.trim() !== '' || $('#customName').value.trim() !== '';
+  }
+  return false;
+}
+/* why Next will not move on from this screen, or '' when it will */
+function walkNeedMsg(){
+  if (walkMissing() !== walkCur) return '';
+  if (walkCur === 'drive') return state.drive === 'agency' ? WALK_COPY.need.agency : WALK_COPY.need.drive;
+  if (walkCur === 'power'){ const m = curModel(); return (m && m.drive !== 'ib') ? WALK_COPY.need.powerHull : WALK_COPY.need.power; }
+  return WALK_COPY.need[walkCur] || '';
+}
+function walkText(el, t){ if (el.textContent !== t) el.textContent = t; }
+function walkChip(text, go, on){
+  const b = document.createElement(go ? 'button' : 'span');
+  b.className = 'walkchip' + (on ? ' on' : '');
+  b.textContent = text;
+  if (go){ b.type = 'button'; b.addEventListener('click', () => walkGo(go)); }
+  if (on) b.setAttribute('aria-current', 'step');
+  return b;
+}
+/* put the page in step with walkCur: which section shows, the progress line, the heading, the bar */
+function walkPaint(){
+  if (!walkOn) return;
+  const root = document.documentElement;
+  const list = walkScreens();
+  const cats = walkCatList();
+  const cid = walkCur.indexOf('cat:') === 0 ? walkCur.slice(4) : '';
+  const ci = cid ? cats.findIndex(c => c.cat.id === cid) : -1;
+  const isCat = ci >= 0;
+  const kind = isCat ? 'cat' : walkCur;
+  if (root.getAttribute('data-walk') !== kind) root.setAttribute('data-walk', kind);
+  root.toggleAttribute('data-walk-agency', state.drive === 'agency');
+  root.toggleAttribute('data-walk-peek', walkPeekOpen);
+  /* one option category on screen: everything but it is hidden, and its fold is opened (renderOptions
+     keeps a fold open across its own re-draws once the id is in openCats) */
+  const sel = isCat ? '#optCats details.optcat[data-cat="' + cid.replace(/["\\]/g, '\\$&') + '"]' : '';
+  const rule = isCat ? 'html.wb-walk #optCats details.optcat:not([data-cat="' + cid.replace(/["\\]/g, '\\$&') + '"]){display:none;}' : '';
+  if (walkEl.dyn.textContent !== rule) walkEl.dyn.textContent = rule;
+  if (isCat){ openCats.add(cid); const d = document.querySelector(sel); if (d && !d.open) d.open = true; }
+
+  /* progress line: the parts of the build; finished parts are buttons that go back */
+  const stages = WALK_STAGES.filter(s => s !== 'opts' || !curModel() || cats.length > 0);
+  const stage = walkStageOf(walkCur), si = stages.indexOf(stage);
+  const groups = [];
+  for (const c of cats) if (groups.indexOf(c.grp) < 0) groups.push(c.grp);
+  const sig = [walkCur, stages.join(','), groups.join(','), cats.length, state.model || ''].join('|');
+  if (sig !== walkSig){
+    walkSig = sig;
+    walkEl.count.textContent = WALK_COPY.count(si + 1, stages.length);
+    walkEl.stages.textContent = '';
+    stages.forEach((s, k) => {
+      const li = document.createElement('li');
+      const first = walkStageFirst(s, list);
+      if (k === si) li.className = 'cur';
+      li.appendChild(walkChip(WALK_COPY.stages[s], (k < si || (k === si && first !== walkCur)) ? first : '', k === si));
+      walkEl.stages.appendChild(li);
+    });
+    walkEl.groups.textContent = '';
+    walkEl.groups.hidden = !isCat;
+    if (isCat){
+      const gi = groups.indexOf(cats[ci].grp);
+      groups.forEach((g, k) => {
+        const first = 'cat:' + cats.find(c => c.grp === g).cat.id;
+        walkEl.groups.appendChild(walkChip(g, (k < gi || (k === gi && first !== walkCur)) ? first : '', k === gi));
+      });
+      const of = document.createElement('span');
+      of.className = 'wof';
+      of.textContent = WALK_COPY.optOf(ci + 1, cats.length);
+      walkEl.groups.appendChild(of);
+    }
+  }
+  /* heading */
+  const m = curModel();
+  const last = walkCur === 'sheet';
+  walkText(walkEl.title, isCat ? cats[ci].cat.name : (WALK_COPY.title[walkCur] || ''));
+  walkText(walkEl.hint, isCat ? WALK_COPY.hint.cat
+    : walkCur === 'model' ? $('#modelHint').textContent
+    : walkCur === 'style' ? (m ? WALK_COPY.hint.style(m.nm) : '')
+    : last ? ((PRICE_LOCK_ON && pricesHidden()) ? LOCK_COPY.hint : '')
+    : (WALK_COPY.hint[walkCur] || ''));
+  /* Back / Next bar */
+  const need = walkNeedMsg();
+  if (walkSaid) walkSaid = need;   /* gone once the screen is answered; re-worded if the reason changed (Agency picked) */
+  walkText(walkEl.msg, walkSaid);
+  walkText(walkEl.lock, (PRICE_LOCK_ON && pricesHidden() && !last) ? LOCK_COPY.hint : '');
+  walkEl.back.hidden = list.indexOf(walkCur) <= 0;
+  walkEl.skipRest.hidden = !(isCat && ci < cats.length - 1);
+  walkEl.sofar.hidden = last;
+  walkEl.next.hidden = last;
+  const skippable = !last && ['drive', 'model', 'style', 'len', 'power'].indexOf(walkCur) < 0;
+  walkText(walkEl.next, (skippable && !walkPicked(walkCur)) ? WALK_COPY.skip : WALK_COPY.next);
+  if (need) walkEl.next.setAttribute('aria-disabled', 'true'); else walkEl.next.removeAttribute('aria-disabled');
+  const tot = $('#totalVal').textContent;   /* already masked while prices are hidden: renderSheet() wrote it with dfmt() */
+  walkText(walkEl.total, tot === '$0' ? '' : tot);
+}
+/* a new screen starts at its top: the keyboard goes to the heading, and the progress line is brought
+   to just under the site header (measured, because that header sticks and its height changes) */
+function walkFocusTitle(){
+  try { walkEl.title.focus({preventScroll:true}); } catch(e){ try { walkEl.title.focus(); } catch(e2){} }
+  try {
+    const hw = document.getElementById('siteHeaderWrap');
+    const hh = (hw && window.getComputedStyle(hw).position === 'sticky') ? hw.getBoundingClientRect().height : 0;
+    window.scrollTo(0, Math.max(0, Math.round(walkEl.head.getBoundingClientRect().top + window.pageYOffset - hh - 12)));
+  } catch(e){}
+}
+/* show a screen. A wanted screen past an unanswered required one becomes that required one. */
+function walkGo(id, o){
+  if (!walkOn) return;
+  o = o || {};
+  const target = walkClamp(id);
+  const changed = target !== walkCur;
+  walkCur = target;
+  if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
+  if (changed){
+    walkSaid = '';
+    if (o.push !== false){ try { window.history.pushState({wbWalk:target}, ''); } catch(e){} }
+  }
+  walkPaint();
+  if (changed) walkFocusTitle();
+}
+function walkNext(){
+  const need = walkNeedMsg();
+  if (need){ walkSaid = need; walkPaint(); return; }
+  /* a custom request typed but not yet added would be lost by moving on: add it, the way its own button does */
+  if (walkCur === 'extras' && $('#customName').value.trim() !== '') addCustom();
+  const list = walkScreens(), i = list.indexOf(walkCur);
+  if (i >= 0 && i < list.length - 1) walkGo(list[i + 1]);
+}
+function walkBack(){
+  const list = walkScreens(), i = list.indexOf(walkCur);
+  if (i > 0) walkGo(list[i - 1]);
+}
+function walkPeek(open){
+  open = !!open && walkCur !== 'sheet';
+  if (!walkOn || open === walkPeekOpen) return;
+  walkPeekOpen = open;
+  walkEl.scrim.hidden = !open;
+  document.documentElement.style.overflow = open ? 'hidden' : '';
+  walkPaint();
+  try { (open ? walkEl.peekClose : walkEl.sofar).focus({preventScroll:true}); } catch(e){}
+}
+/* goToSubmit() asks for the last screen: false (and a reason on screen) until the five required answers are in */
+function walkShowSheet(){
+  if (!walkOn) return true;
+  const miss = walkMissing();
+  if (miss){ toast(WALK_COPY.finishFirst); walkGo(miss); return false; }
+  walkGo('sheet');
+  return true;
+}
+/* called by renderSheet(), so after every change to the build: if the screen that is showing can no
+   longer be reached (the build was cleared, a shared link was restored), fall back to the first
+   unanswered required screen; then bring the progress line and the bar up to date */
+function walkRefresh(){
+  if (!walkOn) return;
+  const t = walkClamp(walkCur);
+  if (t !== walkCur){
+    walkCur = t; walkSaid = '';
+    if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
+    try { window.history.replaceState({wbWalk:t}, ''); } catch(e){}
+    walkPaint();
+    walkFocusTitle();
+  } else walkPaint();
+  Promise.resolve().then(walkFocusBack);   /* once the click that caused the re-draw has finished */
+}
+/* a shared or hand-off link (#b=...) is restored by the last script on the page, after this one:
+   land on the first screen still to be answered (a complete build lands on its build sheet) */
+function walkLand(){
+  if (!walkOn) return;
+  walkCur = walkClamp(walkMissing() || 'sheet');
+  try { window.history.replaceState({wbWalk:walkCur}, ''); } catch(e){}
+  walkPaint();
+}
+/* sync() re-draws the cards and option rows on every click, which drops the keyboard's place. Note
+   where it was (a row and control inside an option category, or the nth control in a list) and hand
+   it back after the re-draw. A click with the mouse clears the note first, so nothing stale is used. */
+function walkFocusNote(t){
+  walkFocus = null;
+  if (!t || !t.closest) return;
+  const row = t.closest('#optCats .optrow');
+  if (row){
+    const d = row.closest('details.optcat');
+    const rows = Array.prototype.filter.call(row.parentNode.children, x => x.classList.contains('optrow'));
+    const q = t.closest('.qty');
+    walkFocus = {cat: d ? d.dataset.cat : '', row: rows.indexOf(row),
+                 kind: !q ? 'in' : t.tagName === 'INPUT' ? 'num' : t === q.firstElementChild ? 'minus' : 'plus'};
+    return;
+  }
+  for (const id of WALK_FOCUS_BOXES){
+    const box = document.getElementById(id);
+    if (box && box.contains(t)){ walkFocus = {box:id, i:Array.prototype.indexOf.call(box.querySelectorAll(WALK_FOCUSABLE), t)}; return; }
+  }
+}
+function walkFocusBack(){
+  const a = document.activeElement;
+  if (!walkFocus || (a && a !== document.body && a !== document.documentElement)) return;
+  const keep = walkFocus;
+  let t = null;
+  if (keep.box){
+    const box = document.getElementById(keep.box);
+    const f = box ? box.querySelectorAll(WALK_FOCUSABLE) : [];
+    if (f.length) t = f[Math.min(Math.max(keep.i, 0), f.length - 1)];
+  } else {
+    const rows = document.querySelectorAll('#optCats details.optcat[data-cat="' + String(keep.cat).replace(/["\\]/g, '\\$&') + '"] > .optbody > .optrow');
+    const row = rows[keep.row];
+    if (row){
+      const q = row.querySelector('.qty.on');
+      t = (keep.kind === 'in' || !q) ? row.querySelector('label > input')
+        : keep.kind === 'num' ? q.querySelector('input.n')
+        : keep.kind === 'minus' ? q.firstElementChild : q.lastElementChild;
+    }
+  }
+  if (t && !t.disabled){ try { t.focus({preventScroll:true}); } catch(e){} }
+  walkFocus = keep;
+}
+function walkStart(){
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const main = document.querySelector('.cfg-wrap > main'), wrap = document.querySelector('.cfg-wrap');
+  const rail = $('#railTop'), sheet = rail.querySelector('.sheet');
+  document.documentElement.classList.add('wb-walk');
+  /* the one rule that says which option category shows */
+  walkEl.dyn = document.createElement('style');
+  walkEl.dyn.id = 'wbWalkDyn';
+  document.head.appendChild(walkEl.dyn);
+  /* progress line + heading, above the panel (where the contact boxes sit in the classic layout) */
+  walkEl.head = mk('div', 'walkhead'); walkEl.head.id = 'walkHead';
+  const prog = mk('nav', 'walkprog'); prog.setAttribute('aria-label', WALK_COPY.progress);
+  walkEl.count = mk('span', 'walkcount'); walkEl.count.id = 'walkCount';
+  walkEl.stages = mk('ol'); walkEl.stages.id = 'walkStages';
+  prog.appendChild(walkEl.count); prog.appendChild(walkEl.stages);
+  walkEl.groups = mk('div', 'walkgroups'); walkEl.groups.id = 'walkGroups'; walkEl.groups.hidden = true;
+  const th = mk('div', 'stephead walktitle');
+  walkEl.title = mk('h2'); walkEl.title.id = 'walkTitle'; walkEl.title.tabIndex = -1;
+  walkEl.hint = mk('span', 'hint'); walkEl.hint.id = 'walkHint';
+  th.appendChild(walkEl.title); th.appendChild(walkEl.hint);
+  walkEl.head.appendChild(prog); walkEl.head.appendChild(walkEl.groups); walkEl.head.appendChild(th);
+  main.insertBefore(walkEl.head, $('#custPanel'));
+  /* the contact boxes go to the build sheet, above its buttons: MOVED, not rebuilt */
+  sheet.insertBefore($('#custPanel'), sheet.querySelector('.acts'));
+  /* Back / Next bar, last thing in the layout */
+  walkEl.nav = mk('div', 'walknav'); walkEl.nav.id = 'walkNav';
+  const top = mk('div', 'walktop');
+  walkEl.msg = mk('span', 'walkmsg'); walkEl.msg.id = 'walkMsg'; walkEl.msg.setAttribute('role', 'alert');
+  walkEl.lock = mk('span', 'walklock'); walkEl.lock.id = 'walkLock';
+  walkEl.skipRest = mk('button', 'walkskip', WALK_COPY.skipRest); walkEl.skipRest.type = 'button'; walkEl.skipRest.id = 'walkSkipRest'; walkEl.skipRest.hidden = true;
+  walkEl.skipRest.appendChild(mk('span', 'wtail', WALK_COPY.skipRestTail));
+  top.appendChild(walkEl.msg); top.appendChild(walkEl.lock); top.appendChild(walkEl.skipRest);
+  const row = mk('div', 'walkrow');
+  walkEl.back = mk('button', 'walkbtn back', WALK_COPY.back); walkEl.back.type = 'button'; walkEl.back.id = 'walkBack';
+  walkEl.sofar = mk('button', 'walkbtn sofar'); walkEl.sofar.type = 'button'; walkEl.sofar.id = 'walkSoFar';
+  walkEl.sofar.appendChild(mk('span', 'wl', WALK_COPY.soFar));
+  walkEl.total = mk('span', 'wv'); walkEl.total.id = 'walkTotal';
+  walkEl.sofar.appendChild(walkEl.total);
+  walkEl.next = mk('button', 'walkbtn next', WALK_COPY.next); walkEl.next.type = 'button'; walkEl.next.id = 'walkNext';
+  row.appendChild(walkEl.back); row.appendChild(mk('span', 'walkgap')); row.appendChild(walkEl.sofar); row.appendChild(walkEl.next);
+  walkEl.nav.appendChild(top); walkEl.nav.appendChild(row);
+  wrap.appendChild(walkEl.nav);
+  /* "Your build so far": a heading and a Close button on the build sheet while it is open as a slide-over */
+  const ph = mk('div', 'walkpeekhd'); ph.id = 'walkPeekHd';
+  ph.appendChild(mk('b', '', WALK_COPY.soFar));
+  walkEl.peekClose = mk('button', 'walkbtn', WALK_COPY.close); walkEl.peekClose.type = 'button'; walkEl.peekClose.id = 'walkPeekClose';
+  ph.appendChild(walkEl.peekClose);
+  rail.insertBefore(ph, rail.firstChild);
+  walkEl.scrim = mk('div', 'walkscrim'); walkEl.scrim.id = 'walkScrim'; walkEl.scrim.hidden = true;
+  document.body.appendChild(walkEl.scrim);
+
+  walkEl.next.addEventListener('click', walkNext);
+  walkEl.back.addEventListener('click', walkBack);
+  walkEl.skipRest.addEventListener('click', () => walkGo('vinyl'));   /* the first screen after the options */
+  walkEl.sofar.addEventListener('click', () => walkPeek(true));
+  walkEl.peekClose.addEventListener('click', () => walkPeek(false));
+  walkEl.scrim.addEventListener('click', () => walkPeek(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && walkPeekOpen) walkPeek(false); });
+  /* typing a note or a custom request changes Skip to Next; neither re-draws the build sheet */
+  $('#buildNotes').addEventListener('input', walkPaint);
+  $('#customName').addEventListener('input', walkPaint);
+  document.addEventListener('pointerdown', () => { walkFocus = null; }, true);
+  document.addEventListener('focusin', e => walkFocusNote(e.target));
+  /* the browser's Back / Forward buttons move between screens. An entry this script did not write
+     (a #fragment added to the address makes one) is left alone: the screen stays where it is. */
+  window.addEventListener('popstate', e => {
+    if (e.state && typeof e.state.wbWalk === 'string') walkGo(e.state.wbWalk, {push:false});
+  });
+  walkOn = true;
+  try { window.history.replaceState({wbWalk:walkCur}, ''); } catch(e){}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', walkLand);
+  else setTimeout(walkLand, 0);
+}
+if (WALK_MODE) walkStart();
 
 $('#estHead').textContent = ESTIMATE_HEAD;
 $('#estBody').textContent = ESTIMATE_BODY;
