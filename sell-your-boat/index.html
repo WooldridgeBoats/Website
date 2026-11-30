@@ -249,6 +249,12 @@
     </span>
   </div>
 </nav>
+<!-- HOLIDAY BAR 2026: store free-shipping promo (Tyler 2026-11-30). Matches the store's announcement bar and
+     hides ITSELF from Thu 2026-12-17 4:00 PM Pacific, so nothing has to be pushed to take it down.
+     After Christmas, delete this block from header.html and re-run _build/inject_partials.pl. -->
+<a id="wb-holiday-bar" href="https://store.wooldridgeboats.com/" style="display:block;background:#1B75BB;color:#fff;text-align:center;font:700 15px/1.3 Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.04em;padding:10px 16px;text-decoration:none">FREE SHIPPING on orders over $100 until Dec 17</a>
+<script>(function(){if(Date.now()>=Date.parse('2026-12-17T16:00:00-08:00')){var b=document.getElementById('wb-holiday-bar');if(b)b.parentNode.removeChild(b);}})();</script>
+<!-- /HOLIDAY BAR 2026 -->
 <!-- /PARTIAL:header -->
 <main>
 <header class="pagemast"><div class="wrap">
