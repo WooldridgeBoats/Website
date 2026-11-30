@@ -4242,15 +4242,20 @@ function walkShowSheet(){
    unanswered required screen; then bring the progress line and the bar up to date */
 function walkRefresh(){
   if (!walkOn) return;
-  const t = walkClamp(walkCur);
-  if (t !== walkCur){
-    walkCur = t; walkSaid = '';
-    if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
-    try { window.history.replaceState({wbWalk:t}, ''); } catch(e){}
-    walkPaint();
-    walkFocusTitle();
-  } else walkPaint();
-  Promise.resolve().then(walkFocusBack);   /* once the click that caused the re-draw has finished */
+  try {
+    const t = walkClamp(walkCur);
+    if (t !== walkCur){
+      walkCur = t; walkSaid = '';
+      if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
+      try { window.history.replaceState({wbWalk:t}, ''); } catch(e){}
+      walkPaint();
+      walkFocusTitle();
+    } else walkPaint();
+    Promise.resolve().then(walkFocusBack);   /* once the click that caused the re-draw has finished */
+  } catch(e){
+    /* this runs inside renderSheet(): a fault here must never stop the build sheet being drawn */
+    try { console.error('walkthrough refresh failed', e); } catch(e2){}
+  }
 }
 /* a shared or hand-off link (#b=...) is restored by the last script on the page, after this one:
    land on the first required screen still to be answered. When the link answers all five: a build
@@ -4387,7 +4392,16 @@ function walkStart(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', walkLand);
   else setTimeout(walkLand, 0);
 }
-if (WALK_MODE) walkStart();
+if (WALK_MODE){
+  try { walkStart(); }
+  catch(e){
+    /* the walkthrough could not start: show the classic layout rather than a page with nothing on it */
+    walkOn = false;
+    document.documentElement.classList.remove('wb-walk');
+    document.documentElement.removeAttribute('data-walk');
+    try { console.error('walkthrough could not start, classic layout shown', e); } catch(e2){}
+  }
+}
 
 $('#estHead').textContent = ESTIMATE_HEAD;
 $('#estBody').textContent = ESTIMATE_BODY;
