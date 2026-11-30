@@ -33,7 +33,7 @@
   ============================================================================
 -->
 <style id="ox-styles">
-/* ---------- Wooldridge industrial tool theme (matches quiz / compare / configurator) ---------- */
+/* ---------- Wooldridge tool theme (shared by the quiz, compare and the configurator) ---------- */
 :root{
   --paper:#F2F2F2; --card:#ffffff; --linen:#e6e8ea; --rule:#c9cdd1;
   --ink:#23282d; --ink2:#33393c; --steel:#4d5359; --line:#d6cfbd;
@@ -49,17 +49,10 @@ a{color:var(--buoy);}
 button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var(--buoy); outline-offset:2px;}
 .wrap{max-width:1180px; margin:0 auto; padding:0 20px;}
 .ox-accent{display:none;}
-.ox-mast{padding:34px 0 0; background:none; border:none;}
 /* "Back" link above the masthead (Christian 2026-10-27: no easy way back to the
    main site from here on a phone). Label/target set by the script below. */
 .ox-back{display:inline-flex; align-items:center; gap:6px; margin:0 0 14px; font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--buoy); text-decoration:none; border:1px solid var(--rule); background:var(--paper); padding:8px 12px;}
 .ox-back:hover{border-color:var(--buoy);}
-.ox-eyebrow{font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--steel);}
-.ox-mast h1{font-size:clamp(30px,5vw,44px); font-weight:700; letter-spacing:-.01em; margin:6px 0 4px; line-height:1.05; color:var(--ink);}
-.ox-kick{font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--buoy);}
-.ox-tag{max-width:770px; margin-top:10px; font-style:italic; font-size:13.5px; line-height:1.62; color:var(--steel);}
-.ox-mastrule{margin-top:20px; border-top:2px solid var(--ink); position:relative;}
-.ox-mastrule::after{content:''; position:absolute; left:0; right:0; top:2px; border-top:1px solid var(--rule);}
 .ox-body{padding:26px 0 60px;}
 .fineprint{font-size:11.5px; color:var(--steel); line-height:1.6;}
 
@@ -72,13 +65,6 @@ button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var
 .ox-btn:hover{background:var(--buoy-deep);}
 .ox-btn.ghost2{background:var(--card); color:var(--buoy-deep); border:1px solid var(--buoy);}
 .ox-btn.ghost2:hover{background:#fff;}
-.linesfoot{max-width:1180px; margin:0 auto; display:block; width:100%; opacity:.66; padding:10px 20px 24px;}
-.lf-st line{stroke:var(--rule); stroke-width:1; stroke-dasharray:3 4;}
-.lf-dat{stroke:var(--ink); stroke-width:1;}
-.lf-tr{stroke:var(--ink); stroke-width:1.8;}
-.lf-hull path{stroke:var(--ink); stroke-width:1.1; stroke-linecap:round; fill:none;}
-.lf-lab text{font-family:var(--mono); font-size:9.5px; fill:var(--ink); letter-spacing:1px;}
-.lf-cap{font-family:var(--mono); font-size:13px; font-weight:700; fill:var(--ink); letter-spacing:2.5px;}
 
 /* ---------- explainer widget ---------- */
 .oxbar{position:sticky; top:0; z-index:40; background:var(--paper); border:1px solid var(--rule); border-left:3px solid var(--buoy); padding:12px 0; box-shadow:0 4px 10px rgba(20,27,32,.05); margin:22px auto 0; max-width:1180px;}
@@ -270,7 +256,7 @@ button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var
 <!-- /PARTIAL:header --></div>
 
 <!-- ===================== BEGIN WIDGET MARKUP ===================== -->
-<header class="ox-mast"><div class="wrap">
+<header class="ox-mast pagemast"><div class="wrap">
   <a class="ox-back" id="oxBack" href="/">&#8592; Back to Wooldridge Boats</a>
   <script>
   /* Came here from another page on this site (usually Build & Price)? Send
@@ -287,11 +273,12 @@ button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var
     });
   })();
   </script>
-  <div class="ox-eyebrow">WOOLDRIDGE BOATS &middot; SEATTLE, WASHINGTON &middot; SINCE 1915</div>
+  <div class="co">Wooldridge Boats &nbsp;·&nbsp; Seattle, Washington</div>
+  <div class="crumb"><a href="/">HOME</a> / OPTION GUIDE</div>
   <h1>Jet boating, explained.</h1>
-  <div class="ox-kick">The plain-English guide to the build sheet &mdash; and the water</div>
-  <p class="ox-tag">Every option on the configurator plus the vocabulary of jet boating itself &mdash; cavitation, porpoising, hole shot, draft &mdash; translated into plain English. Use it side-by-side with <a class="ox-cfg" href="/build-and-price/">Build &amp; Price</a>.</p>
-  <div class="ox-mastrule"></div>
+  <div class="kick">The plain-English guide to the build sheet &mdash; and the water</div>
+  <p class="tag">Every option on the configurator plus the vocabulary of jet boating itself &mdash; cavitation, porpoising, hole shot, draft &mdash; translated into plain English. Use it side-by-side with <a class="ox-cfg" href="/build-and-price/">Build &amp; Price</a>.</p>
+  <div class="dbl mastrule"></div>
 </div></header>
 
 <div class="oxbar"><div class="wrap">
@@ -318,31 +305,6 @@ button:focus-visible, a:focus-visible, input:focus-visible{outline:2px solid var
   </div>
 </div>
 
-<footer class="linesfoot" aria-hidden="true">
-  <svg width="100%" viewBox="0 0 1128 112" fill="none" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
-    <g class="lf-st">
-      <line x1="160" y1="6" x2="160" y2="82"/><line x1="320" y1="6" x2="320" y2="82"/>
-      <line x1="480" y1="6" x2="480" y2="82"/><line x1="640" y1="6" x2="640" y2="82"/>
-      <line x1="800" y1="6" x2="800" y2="82"/><line x1="960" y1="6" x2="960" y2="82"/>
-    </g>
-    <line class="lf-dat" x1="12" y1="68" x2="1116" y2="68"/>
-    <line class="lf-tr" x1="24" y1="14" x2="24" y2="68"/>
-    <g class="lf-hull">
-      <path d="M24 46 C 156 44, 287 47, 340 52 L 380 68"/>
-      <path d="M24 41 C 189 39, 354 43, 424 50 L 470 68"/>
-      <path d="M24 37 C 222 33, 421 38, 508 47 L 560 68"/>
-      <path d="M24 32 C 256 28, 487 34, 592 45 L 650 68"/>
-      <path d="M24 27 C 289 22, 554 29, 676 42 L 740 68"/>
-      <path d="M24 22 C 322 17, 620 25, 760 40 L 830 68"/>
-      <path d="M24 18 C 356 12, 687 21, 844 37 L 920 68"/>
-      <path d="M24 13 C 389 6, 754 16, 928 35 L 1010 68"/>
-    </g>
-    <g class="lf-lab">
-      <text x="370" y="81">16'</text><text x="460" y="81">18'</text><text x="550" y="81">19'</text><text x="640" y="81">20'</text><text x="730" y="81">21'</text><text x="820" y="81">23'</text><text x="910" y="81">25'</text><text x="1000" y="81">26'</text>
-    </g>
-    <text class="lf-cap" x="1116" y="106" text-anchor="end">32 ENTRIES&#160;&#160;&#183;&#160;&#160;OPTIONS &amp; TERMS&#160;&#160;&#183;&#160;&#160;PLAIN ENGLISH&#160;&#160;&#183;&#160;&#160;ONE SHOP</text>
-  </svg>
-</footer>
 
 <script id="ox-script">
 'use strict';
@@ -676,116 +638,30 @@ if (location.hash){
   if (document.getElementById(id)) setTimeout(() => go(id), 60);
 }
 </script>
-<style id="wb-industrial-skin">
-/* ============================================================
-   WOOLDRIDGE INDUSTRIAL SKIN (added 2026-07)
-   Shared design language with the WEBSITE: Rockwell display
-   type, 4x4 graph-paper ground, drawing-sheet frame with zone
-   labels. ref: ANSI drafting sheets.
-   The gridded title block that used to render BELOW the site footer was removed
-   2026-10-29 (Stephen: "the website footer is the website footer, everywhere.
-   not the fake drafting thing"). Frame, zone labels and graph paper stay.
-   ============================================================ */
-/* THE HEADER OWNS THE TOP OF THE VIEWPORT - 2026-08-31, Stephen's feedback:
-   "see how the drafting paper is peeking through at the header? i dont want
-   that. The website header should be the header and thats it." Two changes
-   make that true. (a) body's old 24px padding-top is gone, so nav.nav sits
-   flush at y=0 like it does on every other page - that padding was pushing
-   the sticky header down and leaving a band of graph paper above it. (b) the
-   drafting sheet now starts below the nav instead of at the viewport edge.
-   --wb-navtop is the MEASURED nav height, published by the skin injector at
-   the bottom of this page; it is not a literal because house.css is changing
-   the header's height. The offset RESERVES a band the height of the header;
-   it does not chase it. nav.nav declares position:sticky top:0, but MEASURED
-   2026-08-31 at 1440x900 its wrapper (#siteHeaderWrap) is 96px tall against a
-   96px nav - zero sticky travel, so the bar scrolls off like a static one.
-   Its WRAPPER is what stopped it, and 2026-08-31 Stephen approved fixing that
-   too - see the #siteHeaderWrap rule below. With the header actually sticky the
-   reserved band is correct at every scroll position, not just at the top, and
-   no scroll listener is needed, so the sheet's top edge never animates under
-   the reader. */
-html{ --wb-navtop:0px; --wb-footvis:0px; }   /* fallbacks until the injector measures the real nav and footer */
-/* AND THE FOOTER OWNS THE BOTTOM - 2026-10-29, Stephen: "the website footer is
-   the website footer, everywhere." --wb-footvis is how many pixels of the site
-   footer (#siteFooterWrap) are inside the viewport right now, published by the
-   injector below on scroll and resize. The frame's bottom edge, the bottom row
-   of zone numbers and the A/B side labels all sit above that band, so the
-   drawing sheet ends where the footer begins instead of drawing over it. Unlike
-   the header band this one HAS to follow scroll: the footer is not sticky, it
-   arrives from below. When the footer leaves less than 40px of sheet, the frame
-   and labels hide rather than collapse into a line (html.wb-sheet-off). */
-
-/* AND THE HEADER NOW STAYS THERE - 2026-08-31, Stephen: "yeah go ahead and fix
-   the sticky header thing too."
-   These four tool pages are the ONLY pages on the site that wrap the header
-   partial in <div id="siteHeaderWrap"> - build-and-price needs that wrapper so
-   it can hide the entire header when the page is iframed (see the inline script
-   just below the header). The side effect was silent, and it made these four
-   pages inconsistent with the other 122: a sticky element's travel is bounded
-   by its PARENT, and this wrapper is exactly the nav's own height, so .nav had
-   zero room to move and scrolled away like a static bar. VERIFIED BY EFFECT on
-   /compare/ before the fix - at scrollY 600, nav.getBoundingClientRect().top
-   read -600, i.e. gone off the top.
-   Moving the stickiness up to the wrapper restores it. z-index 900 is
-   house.css's own value for .nav, and its ladder is sticky toolbar 800,
-   back-to-top 850, nav 900, mega menu 950, toast 1200, lightboxes 2000/2100 -
-   so the layering here matches every other page instead of inventing a local
-   one. An inline display:none on the wrapper still beats position:sticky, so
-   the iframe case is untouched, and with the wrapper hidden the injector
-   measures the nav at 0px, which is the correct answer. */
+<style id="wb-site-skin">
+/* SITE SKIN for this tool page (2026-11-30, Stephen's ruling: the drafting look is retired everywhere).
+   No graph paper, no sheet frame, no zone letters, no hull drawings. The page header is the site's own
+   .pagemast (house.css) and the site's river-chart backdrop shows through, as on every other page.
+   What is left here is plumbing: the header stays sticky, and the page's own sticky parts sit below it
+   (--wb-navtop is the measured header height, published by the small script under this block). */
+html{ --wb-navtop:0px; }
 #siteHeaderWrap{ position:sticky; top:0; z-index:900; }
-/* ...and the section bar parks UNDER it instead of behind it. It is z-index 40
-   against the header's 900, so with the header now sticky a top:0 sub-bar would
-   slide out of sight beneath it (2026-08-31). Deliberately NOT in #ox-styles:
-   build-and-price's drawer copies THAT block into a shadow root and appends its
-   own .oxbar{top:0}, and the drawer has no site header to clear. */
 .oxbar{ top:var(--wb-navtop); }
-/* ...and a card deep-linked with #id has to clear BOTH the header and that bar.
-   The browser's own hash scroll uses scroll-margin-top and fires ~60ms before
-   go() does, so without this the card visibly lands wrong and then corrects.
-   #ox-styles keeps its 120px on purpose: build-and-price's drawer copies THAT
-   block into a shadow root where there is no site header, and 120px is right
-   there. This override lives in the skin block, which the drawer does not copy.
-   --wb-chrome is published by the injector below; the fallback is the measured
-   1440x900 value (96 header + 93.5 bar + 12). */
 .oxcard{ scroll-margin-top:var(--wb-chrome, 202px); }
-body{
-  background-color:var(--paper);
-  background-image:
-    linear-gradient(rgba(27,117,187,.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27,117,187,.14) 1px, transparent 1px),
-    linear-gradient(rgba(27,117,187,.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27,117,187,.055) 1px, transparent 1px);
-  background-size:108px 108px,108px 108px,27px 27px,27px 27px;
-}
-/* frame + top zone labels clear the header - see the note above (2026-08-31) */
-.wb-sheetframe{position:fixed; inset:calc(var(--wb-navtop) + 7px) 7px calc(var(--wb-footvis) + 7px); border:1.6px solid var(--ink); pointer-events:none; z-index:60;}
-.wb-sheetframe::before{content:""; position:absolute; inset:4px; border:1px solid var(--ink); opacity:.45;}
-.wb-zonelab{
-  position:fixed; z-index:61; pointer-events:none;
-  font-family:'Courier New',ui-monospace,monospace; font-size:10px; font-weight:700; letter-spacing:.08em;
-  color:var(--ink); opacity:.75; background:var(--paper); padding:0 5px; line-height:1.4;
-}
-.wb-zl-top{position:absolute; top:calc(var(--wb-navtop) + 11px); transform:translateX(-50%);}
-.wb-zl-bottom{bottom:calc(var(--wb-footvis) + 12px); transform:translateX(-50%);}
-.wb-zl-left{left:13px; transform:translateY(-50%);}
-.wb-zl-right{right:13px; transform:translateY(-50%);}
-@media (max-width:720px){ .wb-sheetframe, .wb-zonelab{display:none;} }
-html.wb-sheet-off .wb-sheetframe, html.wb-sheet-off .wb-zonelab{display:none;}
-@media print{ .wb-sheetframe, .wb-zonelab{display:none !important;} body{background-image:none !important; padding-top:0 !important;} }
-.ox-mast h1, .oxname{font-family:'Rockwell',Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif;}</style>
-<script id="wb-industrial-skin-js">
+body{ background:none; }
+@media print{ body{ padding-top:0 !important; } }
+.ox-mast h1, .oxname{font-family:'Rockwell',Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif;}
+.ox-mast .ox-back{ margin-bottom:18px; }
+.ox-mast .tag{ max-width:770px; margin-left:auto; margin-right:auto; }
+</style>
+<script id="wb-site-skin-js">
 (function () {
   "use strict";
   function init() {
-    if (document.querySelector(".wb-sheetframe")) return;
-    /* Publish the real header height as --wb-navtop so the sheet frame and the
-       top zone labels start BELOW the site header instead of crossing it
-       (2026-08-31, Stephen's feedback). Measured, not hardcoded: house.css is
-       changing the nav's height. Re-measured on resize and on load because the
-       nav bar wraps to two rows in the 901-1283px band. Deliberately NOT on
-       scroll: this reserves a band the height of the header, it does not chase
-       the header down the page - see the CSS note above for the measurement. */
+    if (init.done) return; init.done = true;
+    /* Publish the real header height as --wb-navtop, so the page's own sticky parts sit BELOW the
+       site header. Measured, not hardcoded (the nav wraps to two rows at some widths), on load
+       and on resize. */
     var wbNav = document.querySelector("nav.nav");
     var wbSetNavTop = function () {
       var h = wbNav ? Math.round(wbNav.getBoundingClientRect().height) : 0;
@@ -801,55 +677,6 @@ html.wb-sheet-off .wb-sheetframe, html.wb-sheet-off .wb-zonelab{display:none;}
     wbSetNavTop();
     window.addEventListener("resize", wbSetNavTop);
     window.addEventListener("load", wbSetNavTop);
-    /* Footer band - see the CSS note above (2026-10-29). Measured on scroll
-       because the footer scrolls into view; rAF-throttled so it is one write
-       per frame. */
-    var wbFoot = document.getElementById("siteFooterWrap");
-    var wbFootTick = false;
-    var wbSetFootVis = function () {
-      wbFootTick = false;
-      var vis = 0;
-      /* a display:none footer (build-and-price hides it when iframed) measures 0x0 at
-         the origin, which would read as a full-height footer - so only a footer that
-         actually has height counts */
-      var wbFootBox = wbFoot ? wbFoot.getBoundingClientRect() : null;
-      if (wbFootBox && wbFootBox.height > 0) { vis = Math.max(0, Math.round(window.innerHeight - wbFootBox.top)); }
-      var navH = wbNav ? Math.round(wbNav.getBoundingClientRect().height) : 0;
-      var room = window.innerHeight - navH - 14 - vis;
-      document.documentElement.style.setProperty("--wb-footvis", vis + "px");
-      document.documentElement.classList.toggle("wb-sheet-off", room < 40);
-    };
-    var wbQueueFootVis = function () {
-      if (wbFootTick) return;
-      wbFootTick = true;
-      window.requestAnimationFrame(wbSetFootVis);
-    };
-    wbSetFootVis();
-    window.addEventListener("scroll", wbQueueFootVis, { passive: true });
-    window.addEventListener("resize", wbQueueFootVis);
-    window.addEventListener("load", wbQueueFootVis);
-    var f = document.createElement("div");
-    f.className = "wb-sheetframe"; f.setAttribute("aria-hidden", "true");
-    document.body.appendChild(f);
-    function zone(cls, prop, val, txt) {
-      var s = document.createElement("span");
-      s.className = "wb-zonelab " + cls; s.style[prop] = val;
-      s.textContent = txt; s.setAttribute("aria-hidden", "true");
-      document.body.appendChild(s);
-    }
-    var nums = ["4", "3", "2", "1"];
-    for (var i = 0; i < 4; i++) {
-      var x = (12.5 + i * 25) + "%";
-      zone("wb-zl-top", "left", x, nums[i]);
-      zone("wb-zl-bottom", "left", x, nums[i]);
-    }
-    /* A/B side labels centre on the FRAME, not on the window: the frame's top
-       edge moved down by the header height, so a flat 25%/75% of the viewport
-       would ride high - and on a short window the "B" pair would land on the
-       header we just cleared (2026-08-31). */
-    var wbSideY = function (p) { return "calc(var(--wb-navtop) + 7px + (100vh - var(--wb-navtop) - var(--wb-footvis) - 14px) * " + p + ")"; };
-    zone("wb-zl-left", "top", wbSideY(0.25), "B"); zone("wb-zl-right", "top", wbSideY(0.25), "B");
-    zone("wb-zl-left", "top", wbSideY(0.75), "A"); zone("wb-zl-right", "top", wbSideY(0.75), "A");
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); }
   else { init(); }

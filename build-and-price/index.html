@@ -38,6 +38,8 @@
   button{font-family:inherit;}
 
   /* ── masthead ── */
+  /* print only since 2026-11-30: on screen the header is the site's .pagemast (house.css) */
+  @media print{
   .mast{padding:38px 26px 26px; max-width:1180px; margin:0 auto; position:relative;}
   .mast .co{font-size:15px; letter-spacing:.3em; text-transform:uppercase; color:var(--slate); font-weight:600;}
   .mast .addr{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; color:var(--slate); margin-top:4px;}
@@ -50,6 +52,7 @@
     content:''; position:absolute; left:26px; right:26px; bottom:0;
     border-bottom:1px solid var(--ink);
     box-shadow:0 3px 0 rgba(27,117,187,.55);
+  }
   }
 
   .cfg-wrap{
@@ -618,7 +621,7 @@
   }
   .sheet .acts .reserve:hover{background:var(--kelp); color:#fff;}
   /* z-index 200 -> 2000 on 2026-08-31: the site header on this page became
-     genuinely sticky that day (see the #siteHeaderWrap note in the industrial
+     genuinely sticky that day (see the #siteHeaderWrap rule in the site
      skin block below), and house.css puts .nav at 900 - a 200 scrim would have
      left the header punched straight through this modal. 2000 is house.css's
      own lightbox tier, so a full-screen modal now layers the way the rest of
@@ -872,10 +875,6 @@
     height:3px; border:0; border-radius:2px;
     background:repeating-linear-gradient(-55deg, var(--rope-a) 0 2px, transparent 2px 4.5px);
   }
-  .mast::after{
-    content:''; display:block; height:3px; margin-top:16px; border-radius:2px;
-    background:repeating-linear-gradient(-55deg, var(--rope-a) 0 2px, transparent 2px 4.5px);
-  }
   .sheet .total{ border-top:0; padding-top:14px; position:relative; }
   .sheet .total::before{
     content:''; position:absolute; top:0; left:0; right:0; height:3px; border-radius:2px;
@@ -915,19 +914,234 @@
     background:repeating-linear-gradient(90deg, var(--rule) 0 4px, transparent 4px 8px);
   }
 
-  /* ── lines-drawing motif ── */
-  .lines-art{position:absolute; right:26px; top:50%; transform:translateY(-52%);}
-  @media (max-width:980px){ .lines-art{display:none;} }
-  .lf-st line{stroke:var(--rule); stroke-width:1; stroke-dasharray:3 4;}
-  .lf-dat{stroke:var(--ink); stroke-width:1;}
-  .lf-tr{stroke:var(--ink); stroke-width:1.8;}
-  .lf-hull path{stroke:var(--ink); stroke-width:1.2; stroke-linecap:round;}
-  .lf-lab text{font-family:var(--mono); font-size:9.5px; fill:var(--ink); letter-spacing:1px;}
-  .linesfoot .lf-lab text{opacity:1;}
-  .linesfoot{max-width:1180px; margin:0 auto; padding:10px 26px 20px; opacity:.66;}
-  .linesfoot .lf-hull path{stroke-width:1.1;}
-  .lf-cap{font-family:var(--mono); font-size:13px; font-weight:700; fill:var(--ink); letter-spacing:2.5px;}
 </style>
+<style id="wb-walk-styles">
+/* ══ WALKTHROUGH (Stephen's rulings, 2026-11-30) ══════════════════════════════════════
+   One decision per screen, over this SAME page (see WALKTHROUGH in the main script).
+   Every screen rule is scoped to html.wb-walk, a class set only by the switch script right
+   under this block, and only when the walkthrough is on (?walk=1 today; never on ?dealer=1 or
+   ?classic=1). Without that class nothing here applies and the page is the classic one-page layout.
+   Which screen shows is html[data-walk]; the script only sets attributes, so a re-draw of
+   any list (sync() rebuilds them on every click) cannot lose the customer's place.
+   The screen rules sit inside @media screen ON PURPOSE: printing falls through to the
+   classic print rules above, so the build sheet alone prints whatever screen is showing. */
+@media screen{
+  html.wb-walk .cfg-wrap{grid-template-columns:minmax(0,1fr); max-width:900px; gap:0; padding-bottom:26px;}
+  html.wb-walk main{display:flex; flex-direction:column; min-width:0;}
+  html.wb-walk .step, html.wb-walk .cfg-flourish, html.wb-walk .mbar,
+  html.wb-walk .step .stephead, html.wb-walk .stepnum{display:none;}
+  html.wb-walk main > .custpanel{display:none;}   /* only until the script moves it into the build sheet (first paint) */
+  html.wb-walk .step{margin-bottom:18px;}
+  html.wb-walk[data-walk="drive"] #step0,
+  html.wb-walk[data-walk="model"] #step1,
+  html.wb-walk[data-walk="style"] #step2,
+  html.wb-walk[data-walk="len"] #step3,
+  html.wb-walk[data-walk="len"] #step2,
+  html.wb-walk[data-walk="power"] #step4,
+  html.wb-walk[data-walk="cat"] #step5,
+  html.wb-walk[data-walk="vinyl"] #stepVinyl,
+  html.wb-walk[data-walk="trailer"] #step7,
+  html.wb-walk[data-walk="extras"] #step6,
+  html.wb-walk[data-walk="extras"] #step8{display:block;}
+  /* Agency is the fourth choice on the first screen: its "configured with us directly" panel
+     (drawn inside the boat step by renderModelCards) shows right under the four cards */
+  html.wb-walk[data-walk="drive"][data-walk-agency] #step1{display:block;}
+  html.wb-walk[data-walk="drive"] #step1 #modelCards,
+  html.wb-walk[data-walk="drive"] #step1 #modelNotes{display:none;}
+  /* length screen: the standard-features fold rides along under the lengths, so a boat with
+     one configuration (which never sees the configuration screen) still shows it */
+  html.wb-walk[data-walk="len"] #step2{order:2;}
+  html.wb-walk[data-walk="len"] #step2 #styleCards{display:none;}
+  /* options: one category per screen. Which one is a one-line rule the script writes into
+     <style id="wbWalkDyn">; the category's own fold is opened and its summary bar hidden */
+  html.wb-walk #optCats .oghd{display:none;}
+  html.wb-walk #optCats .optgroup{margin:0;}
+  html.wb-walk #optCats details.optcat{margin-bottom:0;}
+  html.wb-walk #optCats details.optcat > summary{display:none;}
+  html.wb-walk #optCats details.optcat > .optbody{border-top:0;}
+  /* custom requests + notes share the last screen before the build sheet: two boxes, own headings */
+  html.wb-walk[data-walk="extras"] #step6 .stephead,
+  html.wb-walk[data-walk="extras"] #step8 .stephead{display:flex;}
+  html.wb-walk[data-walk="extras"] .step .stephead h2{font-size:17px;}
+
+  /* the build sheet: hidden while walking, the whole last screen at the end, and a slide-over
+     when "Your build so far" is pressed. It is the SAME .sheet (never inside a .step). */
+  html.wb-walk .cfg-rail{display:none; position:static;}
+  html.wb-walk[data-walk="sheet"] .cfg-rail{display:block; width:100%;}
+  html.wb-walk .walkpeekhd{display:none;}
+  html.wb-walk[data-walk-peek] .cfg-rail{
+    display:block; position:fixed; top:0; right:0; bottom:0; left:auto; width:min(440px,100vw); max-width:none; margin:0;
+    z-index:1001; overflow-y:auto; background:var(--paper); padding:14px 14px 26px;
+    box-shadow:0 2px 6px rgba(20,30,40,.08), 0 16px 44px rgba(20,30,40,.14);
+  }
+  html.wb-walk[data-walk-peek] .walkpeekhd{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 12px;}
+  html.wb-walk .walkpeekhd b{font-family:'Rockwell',Georgia,'Times New Roman',serif; font-size:19px; font-weight:700;}
+  html.wb-walk[data-walk-peek] .sheet .custpanel,
+  html.wb-walk[data-walk-peek] .sheet .acts{display:none;}
+  html.wb-walk .walkscrim{position:fixed; inset:0; z-index:1000; background:rgba(20,30,40,.45);}
+  html.wb-walk .walkscrim[hidden]{display:none;}
+  /* the contact boxes sit inside the build sheet on the last screen, between the total and the
+     submit button (the script MOVES #custPanel there; it is the same node, honeypot included) */
+  html.wb-walk .sheet .custpanel{
+    border:0; border-top:1px solid var(--ink); border-radius:0; box-shadow:none; margin:0;
+    padding:16px 18px 16px; background:var(--card);
+  }
+  html.wb-walk .sheet .acts{padding-top:16px; border-top:1px solid var(--rule);}
+
+  /* progress line + screen heading */
+  html.wb-walk .walkhead{margin:0 0 2px;}
+  html.wb-walk .walkprog{display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;}
+  html.wb-walk .walkprog ol{list-style:none; display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+  html.wb-walk .walkprog li{display:flex; align-items:center; gap:6px;}
+  html.wb-walk .walkprog li + li::before{content:'\203A'; color:var(--slate); font-size:14px; line-height:1;}
+  html.wb-walk .walkcount{
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--slate);
+  }
+  html.wb-walk .walkchip{
+    font-family:var(--sans); font-size:12px; font-weight:700; letter-spacing:.04em; line-height:1.3; white-space:nowrap;
+    color:var(--slate); background:none; border:1px solid transparent; border-radius:5px; padding:4px 9px;
+  }
+  html.wb-walk button.walkchip{cursor:pointer; color:var(--buoy); background:var(--card); border-color:var(--rule);}
+  html.wb-walk button.walkchip:hover{border-color:var(--buoy);}
+  html.wb-walk .walkchip.on{color:#fff; background:var(--buoy); border-color:var(--buoy);}
+  html.wb-walk .walkgroups{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin:8px 0 0;}
+  html.wb-walk .walkgroups[hidden]{display:none;}
+  html.wb-walk .walkgroups .walkchip{font-size:11.5px; font-weight:600; padding:2px 7px;}
+  html.wb-walk .walkgroups .wof{
+    margin-left:auto; font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--slate); white-space:nowrap;
+  }
+  html.wb-walk .walktitle{margin:14px 0 14px; flex-wrap:wrap; row-gap:4px;}
+  html.wb-walk .walktitle h2{font-size:24px;}
+
+  /* Back / Next bar: under the panel, held at the bottom of the window so Next is always in reach.
+     z-index 29 keeps it under the page's own floating layers. */
+  html.wb-walk .walknav{
+    position:sticky; bottom:0; z-index:29; margin-top:4px; padding:12px 0 16px; background:var(--paper);
+    border-top:1px solid var(--rule); box-shadow:0 -12px 14px -14px rgba(20,30,40,.22);
+  }
+  html.wb-walk .walktop{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 16px;}
+  html.wb-walk .walktop > *{margin-bottom:8px;}
+  html.wb-walk .walkmsg{flex:1 1 260px; font-size:13px; font-weight:700; line-height:1.4; color:var(--buoy-deep);}
+  html.wb-walk .walkmsg:empty{display:none;}
+  html.wb-walk .walklock{margin-left:auto; font-size:12px; font-weight:700; line-height:1.4; color:var(--buoy);}
+  html.wb-walk .walklock:empty{display:none;}
+  html.wb-walk .walkrow{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px;}
+  html.wb-walk .walkgap{flex:1;}
+  html.wb-walk .walkbtn{
+    border:2px solid #000; background:var(--card); color:var(--ink); border-radius:5px; cursor:pointer;
+    padding:10px 18px; font-size:13px; font-weight:700; letter-spacing:.03em; line-height:1.3; white-space:nowrap;
+  }
+  html.wb-walk .walkbtn:hover{background:var(--ink); color:#fff;}
+  html.wb-walk .walkbtn[hidden], html.wb-walk .walkskip[hidden]{display:none;}
+  html.wb-walk .walkbtn.sofar .wv{font-family:var(--mono); margin-left:8px;}
+  html.wb-walk .walkbtn.sofar .wv:empty{display:none;}
+  html.wb-walk .walkbtn.next{min-width:112px; background:var(--buoy); border-color:var(--buoy); color:#fff; box-shadow:0 2px 0 var(--buoy-deep);}
+  html.wb-walk .walkbtn.next:hover{background:var(--buoy-deep); border-color:var(--buoy-deep); color:#fff;}
+  html.wb-walk .walkbtn.next[aria-disabled="true"]{opacity:.55;}
+  html.wb-walk .walkskip{
+    background:none; border:0; padding:0 2px; cursor:pointer; white-space:nowrap;
+    font-family:var(--sans); font-size:13px; font-weight:700; line-height:1.4; color:var(--buoy); text-decoration:underline;
+  }
+  html.wb-walk .walklock:empty + .walkskip{margin-left:auto;}
+  html.wb-walk .toast{bottom:128px;}
+  /* phones and narrow windows: one panel with the bar fixed to the bottom of the screen
+     (where the classic "View build sheet" bar sits). Back, the build-so-far button, Next. */
+  @media (max-width:1000px){
+    html.wb-walk .cfg-wrap{padding-bottom:170px;}
+    html.wb-walk .walknav{
+      position:fixed; left:0; right:0; bottom:0; z-index:40; margin:0;
+      padding:10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+      border-top:1px solid var(--ink); box-shadow:0 -4px 14px rgba(33,43,49,.25);
+    }
+    html.wb-walk .walkrow{flex-wrap:nowrap; gap:8px;}
+    html.wb-walk .walkbtn{padding:10px 12px; font-size:12.5px;}
+    html.wb-walk .walkbtn.sofar{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+    html.wb-walk .walkbtn.next{min-width:76px;}
+    html.wb-walk .walkgap{display:none;}
+    html.wb-walk .walktitle h2{font-size:21px;}
+  }
+  @media (max-width:640px){
+    /* the progress line shrinks to "Step 3 of 7" plus the part they are in */
+    html.wb-walk .walkprog li:not(.cur){display:none;}
+    html.wb-walk .walkprog li.cur::before{display:none;}
+    html.wb-walk .walkgroups .walkchip:not(.on){display:none;}
+  }
+  @media (max-width:480px){
+    html.wb-walk .walkbtn{padding:10px 9px; font-size:12px; letter-spacing:0;}
+    html.wb-walk .walkbtn.next{min-width:68px;}
+    /* one line above the buttons: the "skip the rest" link shortens, the price reminder shrinks a size */
+    html.wb-walk .walktop{gap:0 10px;}
+    html.wb-walk .walkmsg{flex-basis:100%;}
+    html.wb-walk .walklock{font-size:11px;}
+    html.wb-walk .walkskip{font-size:12px;}
+    html.wb-walk .walkskip .wtail{display:none;}
+  }
+  /* PHONES, THE FIRST SCREEN (2026-11-30). On a phone the first thing a customer met was a page of
+     words and nothing to tap: the four hull-type cards started under the bar. Room is made here, for
+     the walkthrough only and at 480px and narrower only. The classic layout at every width, and the
+     walkthrough above 480px, are not touched by anything in this block.
+     - The masthead keeps its "Build & Price" title. The company line, the HOME link line, the
+       star rule and the showroom address are hidden and its padding comes in.
+     - The reminder band and the price-sheet line keep EVERY word and stay where they are. Only
+       their padding, the gaps around them and their type size (13px and 12.5px) come down.
+     - The four hull-type cards sit two by two with tighter padding. No words on them are under
+       12px: the "9 MODELS" line goes UP from 9px to 12px and loses its small rule. On a card this
+       narrow the word SELECTED would run into that line, so the chosen card shows a tick instead.
+     - The 36px every section carries above its own heading (house.css) is dropped: on the
+       walkthrough the heading is the walkthrough's, just above. */
+  @media (max-width:480px){
+    html.wb-walk .mast{padding:10px 26px 8px;}
+    html.wb-walk .mast .co, html.wb-walk .mast .addr, html.wb-walk .mast .crumb, html.wb-walk .mast .mastrule{display:none;}
+    html.wb-walk .mast h1{margin-top:0; font-size:28px;}
+    html.wb-walk .mast .tag{margin-top:4px; line-height:1.35;}
+    html.wb-walk .cfg-wrap{padding-top:12px;}
+    /* the band's "Submit my build" label runs on from the sentence when the last line has room for it,
+       instead of always taking a line of its own (:not([hidden]) so the band still hides after a submit) */
+    html.wb-walk .lockband:not([hidden]){display:block;}
+    html.wb-walk .lockband{margin-bottom:8px; padding:10px 12px; font-size:13px; line-height:1.4;}
+    html.wb-walk .lockband .lbt{display:inline;}
+    html.wb-walk .lockband .lbgo{float:right; margin-left:12px;}
+    html.wb-walk .locksheets{margin:0 0 6px; padding:0 4px; font-size:12.5px; line-height:1.4;}
+    html.wb-walk .step{padding-top:0;}
+    html.wb-walk .walktitle{margin:6px 0;}
+    html.wb-walk[data-walk="drive"] #walkHint{display:none;}
+    html.wb-walk .drivegrid{grid-template-columns:1fr 1fr; gap:6px;}
+    html.wb-walk .drivegrid .choice{padding:8px 8px;}
+    html.wb-walk .drivegrid .choice .ck{font-size:12px; line-height:1.2; letter-spacing:.06em; margin-bottom:3px;}
+    html.wb-walk .drivegrid .choice .ck::after{display:none;}
+    html.wb-walk .drivegrid .choice .cname{font-size:19px; line-height:1.2;}
+    html.wb-walk .drivegrid .choice .cdesc{margin-top:3px; line-height:1.3;}
+    html.wb-walk .drivegrid .choice.sel::after{content:'\2713'; top:5px; right:7px; font-size:14px; line-height:1; letter-spacing:0;}
+  }
+  /* a short phone screen has no room for the masthead's second line as well; the reminder band
+     right under it says the same thing in full */
+  @media (max-width:480px) and (max-height:780px){
+    html.wb-walk .mast .tag{display:none;}
+  }
+}
+@media print{ .walkhead, .walknav, .walkpeekhd, .walkscrim{display:none !important;} }
+</style>
+<script>
+/* WALKTHROUGH switch (Stephen's rulings, 2026-11-30). Read with WALKTHROUGH in the main script.
+   WALK_DEFAULT is the ONE switch:
+     false = everyone gets the classic one-page layout; the walkthrough shows only on
+             /build-and-price/?walk=1 (a preview on the live site, like ?pricelock=1).
+     true  = the walkthrough is what everyone gets; /build-and-price/?classic=1 opens the classic layout.
+   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address.
+   Nothing is remembered: this is read from the address on every page load.
+   It is decided here, in the <head>, so the right layout is in place before the page first
+   paints (otherwise the ten stacked sections flash before they fold into one screen). */
+const WALK_DEFAULT = true;
+const WALK_PICK = (function(){
+  try {
+    const qs = new URLSearchParams(window.location.search || '');
+    if (qs.get('dealer') === '1' || qs.get('classic') === '1') return false;
+    if (qs.get('walk') === '1') return true;
+  } catch(e){}
+  return WALK_DEFAULT;
+})();
+if (WALK_PICK) document.documentElement.classList.add('wb-walk');
+</script>
 <link rel="canonical" href="https://www.wooldridgeboats.com/build-and-price/">
 <link rel="icon" href="/favicon.ico?v=b2a8a002" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=b2a8a002">
@@ -1058,35 +1272,13 @@
 <!-- /PARTIAL:header --></div>
 <script>if(window.self!==window.top){var e=document.getElementById('siteHeaderWrap'); if(e) e.style.display='none';}</script>
 
-<header class="mast">
+<header class="mast pagemast">
   <div class="co">Wooldridge Boats &nbsp;·&nbsp; Seattle, Washington</div>
+  <div class="crumb"><a href="/">HOME</a> / BUILD &amp; PRICE</div>
   <div class="addr">Showroom located at 1303 S 96th St, Seattle, WA 98108 &nbsp;·&nbsp; (206) 722-8998</div>
   <h1>Build &amp; Price</h1>
   <div class="tag">2026 prices — build your Wooldridge and watch the total as you go.</div>
-  <div class="lines-art" aria-hidden="true">
-    <svg width="380" height="118" viewBox="0 0 380 118" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <g class="lf-st">
-        <line x1="80" y1="10" x2="80" y2="104"/><line x1="140" y1="10" x2="140" y2="104"/>
-        <line x1="200" y1="10" x2="200" y2="104"/><line x1="260" y1="10" x2="260" y2="104"/>
-        <line x1="320" y1="10" x2="320" y2="104"/>
-      </g>
-      <line class="lf-dat" x1="16" y1="88" x2="368" y2="88"/>
-      <line class="lf-tr" x1="24" y1="24" x2="24" y2="88"/>
-      <g class="lf-hull">
-        <path d="M24 60 C 67 58, 110 61, 128 66 L 140 88"/>
-        <path d="M24 55 C 78 52, 132 56, 158 63 L 170 88"/>
-        <path d="M24 49 C 89 46, 154 51, 188 61 L 200 88"/>
-        <path d="M24 44 C 100 40, 176 46, 218 58 L 230 88"/>
-        <path d="M24 39 C 111 34, 199 41, 248 55 L 260 88"/>
-        <path d="M24 34 C 122 28, 221 36, 278 52 L 290 88"/>
-        <path d="M24 28 C 134 22, 243 32, 308 50 L 320 88"/>
-        <path d="M24 23 C 145 16, 265 27, 338 47 L 350 88"/>
-      </g>
-      <g class="lf-lab">
-        <text x="132" y="101">16'</text><text x="162" y="101">18'</text><text x="192" y="101">19'</text><text x="222" y="101">20'</text><text x="252" y="101">21'</text><text x="282" y="101">23'</text><text x="312" y="101">25'</text><text x="342" y="101">26'</text>
-      </g>
-    </svg>
-  </div>
+  <div class="dbl mastrule"></div>
 </header>
 
 <div class="cfg-wrap">
@@ -1571,6 +1763,19 @@ const DEALER_MODE = (function(){
 })();
 const DEALER_GATE = DEALER_MODE && PRICE_LOCK;
 let dealerOpen = false;   /* true once the server accepted the code - this page load only */
+/* ════════ WALKTHROUGH (Stephen's rulings, 2026-11-30) ════════
+   A second way to SHOW this same page: one decision per screen (hull type, boat, model, length,
+   motor, each option category, vinyl, trailer, requests and notes, then the build sheet with the
+   contact boxes and the submit button). It is a presentation only. The state, the rules, the
+   prices, the price lock, the email text, the PDF and the send are the ones the classic layout
+   uses; nothing is copied. Its own parts are the WALKTHROUGH block near the end of this script,
+   <style id="wb-walk-styles">, and the small switch script in the <head>.
+   THE SWITCH IS IN THE <head>: const WALK_DEFAULT (false = classic for everyone, the walkthrough
+   only on ?walk=1; true = the walkthrough for everyone, ?classic=1 for the classic layout). That
+   script works out WALK_PICK from the address before the page first paints. Here it is only read:
+   if that script were ever missing, this page is simply the classic layout.
+   The dealer version (?dealer=1) is ALWAYS the classic layout, whatever else is on the address. */
+const WALK_MODE = (typeof WALK_PICK === 'boolean' && WALK_PICK === true) && !DEALER_MODE;
 const PRICE_UNLOCK_KEY = 'wb_price_unlocked_v1';   /* RETIRED 2026-11-13. The first day's version remembered a submit in localStorage under this name, so a browser that had submitted once saw prices for good. Stephen: prices are hidden on EVERY visit and show only after a submit in that visit. Nothing is written under this name any more; it is kept only so the old flag can be removed below. */
 const PRICE_LOCK_ON = (function(){
   const PREVIEW_KEY = 'wbPriceLockPreview';
@@ -2585,6 +2790,7 @@ function renderSheet(){
       if (badge){ badge.textContent = n; badge.classList.toggle('on', n > 0); }
     }
   }
+  if (WALK_MODE) walkRefresh();   /* WALKTHROUGH: keep its progress line and Back / Next bar in step with the build (does nothing in the classic layout) */
 }
 
 /* ════════ CUSTOMER / CUSTOM ITEMS ════════ */
@@ -3025,6 +3231,7 @@ function renderLockUI(){
 }
 /* "the submit step": the five required fields at the top if any is missing, else the submit button */
 function goToSubmit(){
+  if (WALK_MODE && !walkShowSheet()) return;   /* WALKTHROUGH: the contact boxes and the submit button are on its last screen - open it first (it refuses, and says why, until a boat and motor are chosen) */
   const c = state.customer;
   if (!customerReady()){
     custTouched = true; renderCustomer();
@@ -3770,6 +3977,439 @@ if (DEALER_MODE){
   dealerAsk();
 }
 
+/* ════════ WALKTHROUGH — one decision per screen (see WALKTHROUGH near the top) ════════
+   Runs only when WALK_MODE is on. It SHOWS the page's existing sections one at a time; it does not
+   draw them, price them or send them. What it adds: a progress line and a heading above the
+   panel, a Back / Next bar under it, and "Your build so far", which opens the same build sheet.
+   - Screens, in order: hull type, boat, model (left out when the boat has only one), length,
+     motor, one screen per option category the boat shows (the page's own order: OPTION_GROUPS),
+     vinyl, trailer, custom requests + notes, then the build sheet with the contact boxes.
+   - Required before Next works: hull type, boat, model, length and motor ("Hull only" counts; an
+     inboard's included engine counts). Everything after the motor can be skipped. The last screen
+     cannot be reached without those five, so a blank build cannot be submitted from here.
+     The classic layout's own rules are untouched.
+   - Which screen shows is two attributes on <html> plus one rule in <style id="wbWalkDyn">. The
+     lists themselves are re-drawn by sync() on every click, exactly as in the classic layout.
+   - #custPanel (the contact boxes, with the spam trap inside it) is MOVED into the build sheet,
+     above the buttons: the same node, so every listener and id keeps working. Nothing is rebuilt.
+   - Hooks into the rest of this script, both guarded by WALK_MODE: the last line of
+     renderSheet() calls walkRefresh(), and the first line of goToSubmit() calls walkShowSheet().
+   - The browser's Back button goes one screen back (history state only; the address, and the
+     #b= a shared link carries, are never changed).
+   Every customer-facing word the walkthrough adds is in WALK_COPY. */
+const WALK_COPY = {
+  stages:   {boat:'Boat', power:'Motor', opts:'Options', vinyl:'Vinyl color', trailer:'Trailer', extras:'Requests & notes', sheet:'Build sheet'},
+  progress: 'Where you are in your build',
+  count:    (i, n) => 'Step ' + i + ' of ' + n,
+  title:    {drive:'What are you building?', model:'Choose your boat', style:'Choose your model', len:'Choose your length',
+             power:'Choose your power', vinyl:'Vinyl color', trailer:'Configure a trailer',
+             extras:'Custom requests and notes', sheet:'Your build sheet'},
+  hint:     {drive:'pick one to start', style: nm => 'how your ' + nm + ' is laid out', len:'', power:'motor price adds to hull price',
+             cat:'prices are installed unless noted · items marked CALL are priced on request · skip anything you don’t need',
+             vinyl:'interior upholstery · optional', trailer:'EZ Loader · optional', extras:'both optional'},
+  optOf:    (i, n) => 'option screen ' + i + ' of ' + n,
+  back:     '← Back',
+  next:     'Next →',
+  skip:     'Skip →',
+  skipRest: 'Skip the rest',        /* the link reads skipRest + skipRestTail; a narrow phone shows skipRest alone */
+  skipRestTail: ' of the options',
+  soFar:    'Your build so far',
+  close:    'Close',
+  need:     {drive:'Choose Outboard, Inboard or Offshore to keep going.',
+             agency:'Agency and commercial builds are set up with our sales team — use the email or phone button above. To build online, choose Outboard, Inboard or Offshore.',
+             model:'Choose a boat to keep going.', style:'Choose a model to keep going.', len:'Choose a length to keep going.',
+             power:'Choose a motor to keep going.', powerHull:'Choose a motor, or “Hull only”, to keep going.'},
+  finishFirst: 'Choose your boat, model, length and motor first — then your build sheet opens.'
+};
+const WALK_STAGES = ['boat', 'power', 'opts', 'vinyl', 'trailer', 'extras', 'sheet'];
+const WALK_FOCUS_BOXES = ['driveCards', 'modelCards', 'styleCards', 'lenCards', 'engineList', 'vinylRow', 'customList', 'trList', 'sheetLines'];
+const WALK_FOCUSABLE = 'button, input, select, textarea, a[href]';
+let walkCur = 'drive';       /* the screen that is showing: drive | model | style | len | power | cat:<category id> | vinyl | trailer | extras | sheet */
+let walkOn = false;          /* true once the walkthrough's own elements exist */
+let walkPeekOpen = false;    /* "Your build so far" is open */
+let walkSig = '';            /* what the progress line was last drawn for */
+let walkSaid = '';           /* the "choose X to keep going" line, cleared once that screen is answered */
+let walkFocus = null;        /* where the keyboard was, so a re-drawn list can hand it back */
+const walkEl = {};
+
+/* the option categories this boat shows, in the page's own order - the same walk renderOptions() does */
+function walkCatList(){
+  const m = curModel(), out = [];
+  if (!m) return out;
+  const byName = {};
+  for (const cat of m.cats) byName[cat.name] = cat;
+  for (const grp of OPTION_GROUPS) for (const n of grp.cats) if (byName[n]) out.push({cat:byName[n], grp:grp.nm});
+  return out;
+}
+function walkScreens(){
+  const m = curModel();
+  const list = ['drive', 'model'];
+  if (!m || m.styles.length > 1 || !curStyle()) list.push('style');   /* a one-model boat is answered by enforce(): no empty screen to click through */
+  list.push('len', 'power');
+  for (const c of walkCatList()) list.push('cat:' + c.cat.id);
+  list.push('vinyl', 'trailer', 'extras', 'sheet');
+  return list;
+}
+/* the first required screen that is not answered yet, or null when all five are */
+function walkMissing(){
+  const dc = DRIVE_CATS.find(c => c.id === state.drive);
+  if (!dc || dc.kind !== 'models') return 'drive';
+  const m = curModel();
+  if (!m || m.drive !== state.drive) return 'model';   /* a boat left over from another hull type does not count */
+  if (!curStyle()) return 'style';
+  if (!state.len || m.lengths.indexOf(state.len) < 0) return 'len';
+  if (!state.engine) return 'power';
+  return null;
+}
+/* the screen to show for a wanted one: never past the first unanswered required screen */
+function walkClamp(id){
+  const list = walkScreens();
+  let i = list.indexOf(id);
+  if (i < 0){
+    if (id === 'style') i = list.indexOf('len');
+    else if (String(id).indexOf('cat:') === 0){ i = list.findIndex(x => x.indexOf('cat:') === 0); if (i < 0) i = list.indexOf('vinyl'); }
+    else i = 0;
+  }
+  const miss = walkMissing();
+  if (miss){ const mi = list.indexOf(miss); if (mi >= 0 && i > mi) i = mi; }
+  return list[i];
+}
+function walkStageOf(id){
+  return id.indexOf('cat:') === 0 ? 'opts' : (id === 'drive' || id === 'model' || id === 'style' || id === 'len') ? 'boat' : id;
+}
+function walkStageFirst(stage, list){
+  return stage === 'boat' ? 'drive' : stage === 'opts' ? (list.find(x => x.indexOf('cat:') === 0) || 'vinyl') : stage;
+}
+/* is anything picked on this (skippable) screen? Decides whether the button reads Next or Skip. */
+function walkPicked(id){
+  const m = curModel();
+  if (id.indexOf('cat:') === 0){
+    const cid = id.slice(4);
+    const cat = m ? m.cats.find(c => c.id === cid) : null;
+    if (!cat) return false;
+    if (cat.items.some(it => !!state.opts[it.id])) return true;
+    const rit = state.radios[cid] ? m.itemIndex[state.radios[cid]] : null;
+    return !!(rit && !rit.included);
+  }
+  if (id === 'vinyl') return !!vinylCurrent();
+  if (id === 'trailer') return !!state.trailer;
+  if (id === 'extras'){
+    const v = vinylCurrent();
+    return state.custom.some(c => c !== v) || state.notesText.trim() !== '' || $('#customName').value.trim() !== '';
+  }
+  return false;
+}
+/* why Next will not move on from this screen, or '' when it will */
+function walkNeedMsg(){
+  if (walkMissing() !== walkCur) return '';
+  if (walkCur === 'drive') return state.drive === 'agency' ? WALK_COPY.need.agency : WALK_COPY.need.drive;
+  if (walkCur === 'power'){ const m = curModel(); return (m && m.drive !== 'ib') ? WALK_COPY.need.powerHull : WALK_COPY.need.power; }
+  return WALK_COPY.need[walkCur] || '';
+}
+function walkText(el, t){ if (el.textContent !== t) el.textContent = t; }
+function walkChip(text, go, on){
+  const b = document.createElement(go ? 'button' : 'span');
+  b.className = 'walkchip' + (on ? ' on' : '');
+  b.textContent = text;
+  if (go){ b.type = 'button'; b.addEventListener('click', () => walkGo(go)); }
+  if (on) b.setAttribute('aria-current', 'step');
+  return b;
+}
+/* put the page in step with walkCur: which section shows, the progress line, the heading, the bar */
+function walkPaint(){
+  if (!walkOn) return;
+  const root = document.documentElement;
+  const list = walkScreens();
+  const cats = walkCatList();
+  const cid = walkCur.indexOf('cat:') === 0 ? walkCur.slice(4) : '';
+  const ci = cid ? cats.findIndex(c => c.cat.id === cid) : -1;
+  const isCat = ci >= 0;
+  const kind = isCat ? 'cat' : walkCur;
+  if (root.getAttribute('data-walk') !== kind) root.setAttribute('data-walk', kind);
+  root.toggleAttribute('data-walk-agency', state.drive === 'agency');
+  root.toggleAttribute('data-walk-peek', walkPeekOpen);
+  /* one option category on screen: everything but it is hidden, and its fold is opened (renderOptions
+     keeps a fold open across its own re-draws once the id is in openCats) */
+  const sel = isCat ? '#optCats details.optcat[data-cat="' + cid.replace(/["\\]/g, '\\$&') + '"]' : '';
+  const rule = isCat ? 'html.wb-walk #optCats details.optcat:not([data-cat="' + cid.replace(/["\\]/g, '\\$&') + '"]){display:none;}' : '';
+  if (walkEl.dyn.textContent !== rule) walkEl.dyn.textContent = rule;
+  if (isCat){ openCats.add(cid); const d = document.querySelector(sel); if (d && !d.open) d.open = true; }
+
+  /* progress line: the parts of the build; finished parts are buttons that go back */
+  const stages = WALK_STAGES.filter(s => s !== 'opts' || !curModel() || cats.length > 0);
+  const stage = walkStageOf(walkCur), si = stages.indexOf(stage);
+  const groups = [];
+  for (const c of cats) if (groups.indexOf(c.grp) < 0) groups.push(c.grp);
+  const sig = [walkCur, stages.join(','), groups.join(','), cats.length, state.model || ''].join('|');
+  if (sig !== walkSig){
+    walkSig = sig;
+    walkEl.count.textContent = WALK_COPY.count(si + 1, stages.length);
+    walkEl.stages.textContent = '';
+    stages.forEach((s, k) => {
+      const li = document.createElement('li');
+      const first = walkStageFirst(s, list);
+      if (k === si) li.className = 'cur';
+      li.appendChild(walkChip(WALK_COPY.stages[s], (k < si || (k === si && first !== walkCur)) ? first : '', k === si));
+      walkEl.stages.appendChild(li);
+    });
+    walkEl.groups.textContent = '';
+    walkEl.groups.hidden = !isCat;
+    if (isCat){
+      const gi = groups.indexOf(cats[ci].grp);
+      groups.forEach((g, k) => {
+        const first = 'cat:' + cats.find(c => c.grp === g).cat.id;
+        walkEl.groups.appendChild(walkChip(g, (k < gi || (k === gi && first !== walkCur)) ? first : '', k === gi));
+      });
+      const of = document.createElement('span');
+      of.className = 'wof';
+      of.textContent = WALK_COPY.optOf(ci + 1, cats.length);
+      walkEl.groups.appendChild(of);
+    }
+  }
+  /* heading */
+  const m = curModel();
+  const last = walkCur === 'sheet';
+  walkText(walkEl.title, isCat ? cats[ci].cat.name : (WALK_COPY.title[walkCur] || ''));
+  walkText(walkEl.hint, isCat ? WALK_COPY.hint.cat
+    : walkCur === 'model' ? $('#modelHint').textContent
+    : walkCur === 'style' ? (m ? WALK_COPY.hint.style(m.nm) : '')
+    : last ? ((PRICE_LOCK_ON && pricesHidden()) ? LOCK_COPY.hint : '')
+    : (WALK_COPY.hint[walkCur] || ''));
+  /* Back / Next bar */
+  const need = walkNeedMsg();
+  if (walkSaid) walkSaid = need;   /* gone once the screen is answered; re-worded if the reason changed (Agency picked) */
+  walkText(walkEl.msg, walkSaid);
+  walkText(walkEl.lock, (PRICE_LOCK_ON && pricesHidden() && !last) ? LOCK_COPY.hint : '');
+  walkEl.back.hidden = list.indexOf(walkCur) <= 0;
+  walkEl.skipRest.hidden = !(isCat && ci < cats.length - 1);
+  walkEl.sofar.hidden = last;
+  walkEl.next.hidden = last;
+  const skippable = !last && ['drive', 'model', 'style', 'len', 'power'].indexOf(walkCur) < 0;
+  walkText(walkEl.next, (skippable && !walkPicked(walkCur)) ? WALK_COPY.skip : WALK_COPY.next);
+  if (need) walkEl.next.setAttribute('aria-disabled', 'true'); else walkEl.next.removeAttribute('aria-disabled');
+  const tot = $('#totalVal').textContent;   /* already masked while prices are hidden: renderSheet() wrote it with dfmt() */
+  walkText(walkEl.total, tot === '$0' ? '' : tot);
+}
+/* a new screen starts at its top: the keyboard goes to the heading, and the progress line is brought
+   to just under the site header (measured, because that header sticks and its height changes) */
+function walkFocusTitle(){
+  try { walkEl.title.focus({preventScroll:true}); } catch(e){ try { walkEl.title.focus(); } catch(e2){} }
+  try {
+    const hw = document.getElementById('siteHeaderWrap');
+    const hh = (hw && window.getComputedStyle(hw).position === 'sticky') ? hw.getBoundingClientRect().height : 0;
+    window.scrollTo(0, Math.max(0, Math.round(walkEl.head.getBoundingClientRect().top + window.pageYOffset - hh - 12)));
+  } catch(e){}
+}
+/* show a screen. A wanted screen past an unanswered required one becomes that required one. */
+function walkGo(id, o){
+  if (!walkOn) return;
+  o = o || {};
+  const target = walkClamp(id);
+  const changed = target !== walkCur;
+  walkCur = target;
+  if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
+  if (changed){
+    walkSaid = '';
+    if (o.push !== false){ try { window.history.pushState({wbWalk:target}, ''); } catch(e){} }
+  }
+  walkPaint();
+  if (changed) walkFocusTitle();
+}
+function walkNext(){
+  const need = walkNeedMsg();
+  if (need){ walkSaid = need; walkPaint(); return; }
+  /* a custom request typed but not yet added would be lost by moving on: add it, the way its own button does */
+  if (walkCur === 'extras' && $('#customName').value.trim() !== '') addCustom();
+  const list = walkScreens(), i = list.indexOf(walkCur);
+  if (i >= 0 && i < list.length - 1) walkGo(list[i + 1]);
+}
+function walkBack(){
+  const list = walkScreens(), i = list.indexOf(walkCur);
+  if (i > 0) walkGo(list[i - 1]);
+}
+function walkPeek(open){
+  open = !!open && walkCur !== 'sheet';
+  if (!walkOn || open === walkPeekOpen) return;
+  walkPeekOpen = open;
+  walkEl.scrim.hidden = !open;
+  document.documentElement.style.overflow = open ? 'hidden' : '';
+  walkPaint();
+  try { (open ? walkEl.peekClose : walkEl.sofar).focus({preventScroll:true}); } catch(e){}
+}
+/* goToSubmit() asks for the last screen: false (and a reason on screen) until the five required answers are in */
+function walkShowSheet(){
+  if (!walkOn) return true;
+  const miss = walkMissing();
+  if (miss){ toast(WALK_COPY.finishFirst); walkGo(miss); return false; }
+  walkGo('sheet');
+  return true;
+}
+/* called by renderSheet(), so after every change to the build: if the screen that is showing can no
+   longer be reached (the build was cleared, a shared link was restored), fall back to the first
+   unanswered required screen; then bring the progress line and the bar up to date */
+function walkRefresh(){
+  if (!walkOn) return;
+  try {
+    const t = walkClamp(walkCur);
+    if (t !== walkCur){
+      walkCur = t; walkSaid = '';
+      if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
+      try { window.history.replaceState({wbWalk:t}, ''); } catch(e){}
+      walkPaint();
+      walkFocusTitle();
+    } else walkPaint();
+    Promise.resolve().then(walkFocusBack);   /* once the click that caused the re-draw has finished */
+  } catch(e){
+    /* this runs inside renderSheet(): a fault here must never stop the build sheet being drawn */
+    try { console.error('walkthrough refresh failed', e); } catch(e2){}
+  }
+}
+/* a shared or hand-off link (#b=...) is restored by the last script on the page, after this one:
+   land on the first required screen still to be answered. When the link answers all five: a build
+   that carries more (options, a trailer, a custom item, a note) lands on its build sheet; one that
+   carries only the five answers lands on the motor screen, so the options are still walked. */
+function walkLand(){
+  if (!walkOn) return;
+  const more = Object.keys(state.opts).length > 0 || Object.keys(state.radios).length > 0 || state.custom.length > 0
+    || !!state.trailer || state.notesText.trim() !== '';
+  walkCur = walkClamp(walkMissing() || (more ? 'sheet' : 'power'));
+  try { window.history.replaceState({wbWalk:walkCur}, ''); } catch(e){}
+  walkPaint();
+}
+/* sync() re-draws the cards and option rows on every click, which drops the keyboard's place. Just
+   before a click, key press or change is handled, note what has the focus (a row and control inside
+   an option category, or the nth control in a list); after the re-draw, if the focus was dropped,
+   hand it back to the same place. A click on nothing focusable clears the note, so nothing stale is used. */
+function walkFocusNote(t){
+  walkFocus = null;
+  if (!t || !t.closest) return;
+  const row = t.closest('#optCats .optrow');
+  if (row){
+    const d = row.closest('details.optcat');
+    const rows = Array.prototype.filter.call(row.parentNode.children, x => x.classList.contains('optrow'));
+    const q = t.closest('.qty');
+    walkFocus = {cat: d ? d.dataset.cat : '', row: rows.indexOf(row),
+                 kind: !q ? 'in' : t.tagName === 'INPUT' ? 'num' : t === q.firstElementChild ? 'minus' : 'plus'};
+    return;
+  }
+  for (const id of WALK_FOCUS_BOXES){
+    const box = document.getElementById(id);
+    if (box && box.contains(t)){ walkFocus = {box:id, i:Array.prototype.indexOf.call(box.querySelectorAll(WALK_FOCUSABLE), t)}; return; }
+  }
+}
+function walkFocusBack(){
+  const a = document.activeElement;
+  if (!walkFocus || (a && a !== document.body && a !== document.documentElement)) return;
+  const keep = walkFocus;
+  let t = null;
+  if (keep.box){
+    const box = document.getElementById(keep.box);
+    const f = box ? box.querySelectorAll(WALK_FOCUSABLE) : [];
+    if (f.length) t = f[Math.min(Math.max(keep.i, 0), f.length - 1)];
+  } else {
+    const rows = document.querySelectorAll('#optCats details.optcat[data-cat="' + String(keep.cat).replace(/["\\]/g, '\\$&') + '"] > .optbody > .optrow');
+    const row = rows[keep.row];
+    if (row){
+      const q = row.querySelector('.qty.on');
+      t = (keep.kind === 'in' || !q) ? row.querySelector('label > input')
+        : keep.kind === 'num' ? q.querySelector('input.n')
+        : keep.kind === 'minus' ? q.firstElementChild : q.lastElementChild;
+    }
+  }
+  if (t && !t.disabled){ try { t.focus({preventScroll:true}); } catch(e){} }
+  walkFocus = keep;
+}
+function walkStart(){
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const main = document.querySelector('.cfg-wrap > main'), wrap = document.querySelector('.cfg-wrap');
+  const rail = $('#railTop'), sheet = rail.querySelector('.sheet');
+  document.documentElement.classList.add('wb-walk');
+  /* the one rule that says which option category shows */
+  walkEl.dyn = document.createElement('style');
+  walkEl.dyn.id = 'wbWalkDyn';
+  document.head.appendChild(walkEl.dyn);
+  /* progress line + heading, above the panel (where the contact boxes sit in the classic layout) */
+  walkEl.head = mk('div', 'walkhead'); walkEl.head.id = 'walkHead';
+  const prog = mk('nav', 'walkprog'); prog.setAttribute('aria-label', WALK_COPY.progress);
+  walkEl.count = mk('span', 'walkcount'); walkEl.count.id = 'walkCount';
+  walkEl.stages = mk('ol'); walkEl.stages.id = 'walkStages';
+  prog.appendChild(walkEl.count); prog.appendChild(walkEl.stages);
+  walkEl.groups = mk('div', 'walkgroups'); walkEl.groups.id = 'walkGroups'; walkEl.groups.hidden = true;
+  const th = mk('div', 'stephead walktitle');
+  walkEl.title = mk('h2'); walkEl.title.id = 'walkTitle'; walkEl.title.tabIndex = -1;
+  walkEl.hint = mk('span', 'hint'); walkEl.hint.id = 'walkHint';
+  th.appendChild(walkEl.title); th.appendChild(walkEl.hint);
+  walkEl.head.appendChild(prog); walkEl.head.appendChild(walkEl.groups); walkEl.head.appendChild(th);
+  main.insertBefore(walkEl.head, $('#custPanel'));
+  /* the contact boxes go to the build sheet, above its buttons: MOVED, not rebuilt */
+  sheet.insertBefore($('#custPanel'), sheet.querySelector('.acts'));
+  /* Back / Next bar, last thing in the layout */
+  walkEl.nav = mk('div', 'walknav'); walkEl.nav.id = 'walkNav';
+  const top = mk('div', 'walktop');
+  walkEl.msg = mk('span', 'walkmsg'); walkEl.msg.id = 'walkMsg'; walkEl.msg.setAttribute('role', 'alert');
+  walkEl.lock = mk('span', 'walklock'); walkEl.lock.id = 'walkLock';
+  walkEl.skipRest = mk('button', 'walkskip', WALK_COPY.skipRest); walkEl.skipRest.type = 'button'; walkEl.skipRest.id = 'walkSkipRest'; walkEl.skipRest.hidden = true;
+  walkEl.skipRest.appendChild(mk('span', 'wtail', WALK_COPY.skipRestTail));
+  top.appendChild(walkEl.msg); top.appendChild(walkEl.lock); top.appendChild(walkEl.skipRest);
+  const row = mk('div', 'walkrow');
+  walkEl.back = mk('button', 'walkbtn back', WALK_COPY.back); walkEl.back.type = 'button'; walkEl.back.id = 'walkBack';
+  walkEl.sofar = mk('button', 'walkbtn sofar'); walkEl.sofar.type = 'button'; walkEl.sofar.id = 'walkSoFar';
+  walkEl.sofar.appendChild(mk('span', 'wl', WALK_COPY.soFar));
+  walkEl.total = mk('span', 'wv'); walkEl.total.id = 'walkTotal';
+  walkEl.sofar.appendChild(walkEl.total);
+  walkEl.next = mk('button', 'walkbtn next', WALK_COPY.next); walkEl.next.type = 'button'; walkEl.next.id = 'walkNext';
+  row.appendChild(walkEl.back); row.appendChild(mk('span', 'walkgap')); row.appendChild(walkEl.sofar); row.appendChild(walkEl.next);
+  walkEl.nav.appendChild(top); walkEl.nav.appendChild(row);
+  wrap.appendChild(walkEl.nav);
+  /* "Your build so far": a heading and a Close button on the build sheet while it is open as a slide-over */
+  const ph = mk('div', 'walkpeekhd'); ph.id = 'walkPeekHd';
+  ph.appendChild(mk('b', '', WALK_COPY.soFar));
+  walkEl.peekClose = mk('button', 'walkbtn', WALK_COPY.close); walkEl.peekClose.type = 'button'; walkEl.peekClose.id = 'walkPeekClose';
+  ph.appendChild(walkEl.peekClose);
+  rail.insertBefore(ph, rail.firstChild);
+  walkEl.scrim = mk('div', 'walkscrim'); walkEl.scrim.id = 'walkScrim'; walkEl.scrim.hidden = true;
+  document.body.appendChild(walkEl.scrim);
+
+  walkEl.next.addEventListener('click', walkNext);
+  walkEl.back.addEventListener('click', walkBack);
+  walkEl.skipRest.addEventListener('click', () => walkGo('vinyl'));   /* the first screen after the options */
+  walkEl.sofar.addEventListener('click', () => walkPeek(true));
+  walkEl.peekClose.addEventListener('click', () => walkPeek(false));
+  walkEl.scrim.addEventListener('click', () => walkPeek(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && walkPeekOpen) walkPeek(false); });
+  /* typing a note or a custom request changes Skip to Next; neither re-draws the build sheet */
+  $('#buildNotes').addEventListener('input', walkPaint);
+  $('#customName').addEventListener('input', walkPaint);
+  /* capture phase: these run before the control's own handler, so before sync() re-draws anything */
+  const noteFocus = keep => () => {
+    const a = document.activeElement;
+    if (a && a !== document.body && a !== document.documentElement) walkFocusNote(a);
+    else if (!keep) walkFocus = null;
+  };
+  document.addEventListener('click', noteFocus(false), true);
+  document.addEventListener('keydown', noteFocus(false), true);
+  document.addEventListener('change', noteFocus(true), true);   /* a quantity box blurs itself on Enter before its change: keep the note from the key press */
+  /* the browser's Back / Forward buttons move between screens. An entry this script did not write
+     (a #fragment added to the address makes one) is left alone: the screen stays where it is. */
+  window.addEventListener('popstate', e => {
+    if (e.state && typeof e.state.wbWalk === 'string') walkGo(e.state.wbWalk, {push:false});
+  });
+  walkOn = true;
+  try { window.history.replaceState({wbWalk:walkCur}, ''); } catch(e){}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', walkLand);
+  else setTimeout(walkLand, 0);
+}
+if (WALK_MODE){
+  try { walkStart(); }
+  catch(e){
+    /* the walkthrough could not start: show the classic layout rather than a page with nothing on it */
+    walkOn = false;
+    document.documentElement.classList.remove('wb-walk');
+    document.documentElement.removeAttribute('data-walk');
+    try { console.error('walkthrough could not start, classic layout shown', e); } catch(e2){}
+  }
+}
+
 $('#estHead').textContent = ESTIMATE_HEAD;
 $('#estBody').textContent = ESTIMATE_BODY;
 sync();
@@ -4324,151 +4964,45 @@ refresh();
 </script>
 
 
-<footer class="linesfoot" aria-hidden="true">
-  <svg width="100%" viewBox="0 0 1128 112" fill="none" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
-    <g class="lf-st">
-      <line x1="160" y1="6" x2="160" y2="82"/><line x1="320" y1="6" x2="320" y2="82"/>
-      <line x1="480" y1="6" x2="480" y2="82"/><line x1="640" y1="6" x2="640" y2="82"/>
-      <line x1="800" y1="6" x2="800" y2="82"/><line x1="960" y1="6" x2="960" y2="82"/>
-    </g>
-    <line class="lf-dat" x1="12" y1="68" x2="1116" y2="68"/>
-    <line class="lf-tr" x1="24" y1="14" x2="24" y2="68"/>
-    <g class="lf-hull">
-      <path d="M24 46 C 156 44, 287 47, 340 52 L 380 68"/>
-      <path d="M24 41 C 189 39, 354 43, 424 50 L 470 68"/>
-      <path d="M24 37 C 222 33, 421 38, 508 47 L 560 68"/>
-      <path d="M24 32 C 256 28, 487 34, 592 45 L 650 68"/>
-      <path d="M24 27 C 289 22, 554 29, 676 42 L 740 68"/>
-      <path d="M24 22 C 322 17, 620 25, 760 40 L 830 68"/>
-      <path d="M24 18 C 356 12, 687 21, 844 37 L 920 68"/>
-      <path d="M24 13 C 389 6, 754 16, 928 35 L 1010 68"/>
-    </g>
-    <g class="lf-lab">
-      <text x="370" y="81">16'</text><text x="460" y="81">18'</text><text x="550" y="81">19'</text><text x="640" y="81">20'</text><text x="730" y="81">21'</text><text x="820" y="81">23'</text><text x="910" y="81">25'</text><text x="1000" y="81">26'</text>
-    </g>
-    <text class="lf-cap" x="1116" y="106" text-anchor="end">18 MODELS&#160;&#160;&#183;&#160;&#160;43 HULLS&#160;&#160;&#183;&#160;&#160;67 CONFIGURATIONS&#160;&#160;&#183;&#160;&#160;ONE SHOP</text>
-  </svg>
-</footer>
-<style id="wb-industrial-skin">
-/* ============================================================
-   WOOLDRIDGE INDUSTRIAL SKIN (added 2026-07)
-   Shared design language with the WEBSITE: Rockwell display
-   type, 4x4 graph-paper ground, drawing-sheet frame with zone
-   labels. ref: ANSI drafting sheets.
-   The gridded title block that used to render BELOW the site footer was removed
-   2026-10-29 (Stephen: "the website footer is the website footer, everywhere.
-   not the fake drafting thing"). Frame, zone labels and graph paper stay.
-   ============================================================ */
-/* THE HEADER OWNS THE TOP OF THE VIEWPORT - 2026-08-31, Stephen's feedback:
-   "see how the drafting paper is peeking through at the header? i dont want
-   that. The website header should be the header and thats it." Two changes
-   make that true. (a) body's old 24px padding-top is gone, so nav.nav sits
-   flush at y=0 like it does on every other page - that padding was pushing
-   the sticky header down and leaving a band of graph paper above it. (b) the
-   drafting sheet now starts below the nav instead of at the viewport edge.
-   --wb-navtop is the MEASURED nav height, published by the skin injector at
-   the bottom of this page; it is not a literal because house.css is changing
-   the header's height. The offset RESERVES a band the height of the header;
-   it does not chase it. nav.nav declares position:sticky top:0, but MEASURED
-   2026-08-31 at 1440x900 its wrapper (#siteHeaderWrap) is 96px tall against a
-   96px nav - zero sticky travel, so the bar scrolls off like a static one.
-   Its WRAPPER is what stopped it, and 2026-08-31 Stephen approved fixing that
-   too - see the #siteHeaderWrap rule below. With the header actually sticky the
-   reserved band is correct at every scroll position, not just at the top, and
-   no scroll listener is needed, so the sheet's top edge never animates under
-   the reader. */
-html{ --wb-navtop:0px; --wb-footvis:0px; }   /* fallbacks until the injector measures the real nav and footer */
-/* AND THE FOOTER OWNS THE BOTTOM - 2026-10-29, Stephen: "the website footer is
-   the website footer, everywhere." --wb-footvis is how many pixels of the site
-   footer (#siteFooterWrap) are inside the viewport right now, published by the
-   injector below on scroll and resize. The frame's bottom edge, the bottom row
-   of zone numbers and the A/B side labels all sit above that band, so the
-   drawing sheet ends where the footer begins instead of drawing over it. Unlike
-   the header band this one HAS to follow scroll: the footer is not sticky, it
-   arrives from below. When the footer leaves less than 40px of sheet, the frame
-   and labels hide rather than collapse into a line (html.wb-sheet-off). */
-
-/* AND THE HEADER NOW STAYS THERE - 2026-08-31, Stephen: "yeah go ahead and fix
-   the sticky header thing too."
-   These four tool pages are the ONLY pages on the site that wrap the header
-   partial in <div id="siteHeaderWrap"> - build-and-price needs that wrapper so
-   it can hide the entire header when the page is iframed (see the inline script
-   just below the header). The side effect was silent, and it made these four
-   pages inconsistent with the other 122: a sticky element's travel is bounded
-   by its PARENT, and this wrapper is exactly the nav's own height, so .nav had
-   zero room to move and scrolled away like a static bar. VERIFIED BY EFFECT on
-   /compare/ before the fix - at scrollY 600, nav.getBoundingClientRect().top
-   read -600, i.e. gone off the top.
-   Moving the stickiness up to the wrapper restores it. z-index 900 is
-   house.css's own value for .nav, and its ladder is sticky toolbar 800,
-   back-to-top 850, nav 900, mega menu 950, toast 1200, lightboxes 2000/2100 -
-   so the layering here matches every other page instead of inventing a local
-   one. An inline display:none on the wrapper still beats position:sticky, so
-   the iframe case is untouched, and with the wrapper hidden the injector
-   measures the nav at 0px, which is the correct answer. */
+<style id="wb-site-skin">
+/* SITE SKIN for this tool page (2026-11-30, Stephen's ruling: the drafting look is retired everywhere).
+   No graph paper, no sheet frame, no zone letters, no hull drawings. The page header is the site's own
+   .pagemast (house.css) and the site's river-chart backdrop shows through, as on every other page.
+   What is left here is plumbing: the header stays sticky, and the page's own sticky parts sit below it
+   (--wb-navtop is the measured header height, published by the small script under this block). */
+html{ --wb-navtop:0px; }
 #siteHeaderWrap{ position:sticky; top:0; z-index:900; }
-/* ...and the two sticky rails keep their original 20px of breathing room, now
-   measured from the bottom of the header rather than from the top of the
-   viewport - otherwise the build sheet and the trailer ticket slide under it
-   (2026-08-31). The 900px block that makes the trailer ticket position:static
-   still wins there, and `top` is inert on a static box anyway. */
 .cfg-rail, #trailerStep .ticket{ top:calc(var(--wb-navtop) + 20px); }
-/* ...and the two places this page SCROLLS to need the same allowance, which the
-   sticky offset above does not give them. #railTop IS the .cfg-rail, and the
-   max-width:1000px media block makes that rail position:static - which is
-   exactly the band where the mobile "View build sheet" button (#mbarBtn) exists
-   and calls railTop.scrollIntoView({block:'start'}). Verified by effect at
-   900x800 before this line existed: the whole BUILD SHEET head row (title and
-   running total) sat behind the header, and the first readable line was the
-   sheet body. The trailer cards are the same story via
-   scrollIntoView({block:'nearest'}), which aligns to the top whenever the card
-   is above the viewport. scroll-margin-top costs nothing above 1000px, where
-   the rail is sticky and #mbarBtn is display:none. (2026-08-31) */
 #railTop, #trailerStep .cfg-mcard{ scroll-margin-top:calc(var(--wb-navtop) + 20px); }
-body{
-  background-color:var(--paper);
-  background-image:
-    linear-gradient(rgba(27,117,187,.14) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27,117,187,.14) 1px, transparent 1px),
-    linear-gradient(rgba(27,117,187,.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(27,117,187,.055) 1px, transparent 1px);
-  background-size:108px 108px,108px 108px,27px 27px,27px 27px;
-}
-/* frame + top zone labels clear the header - see the note above (2026-08-31) */
-.wb-sheetframe{position:fixed; inset:calc(var(--wb-navtop) + 7px) 7px calc(var(--wb-footvis) + 7px); border:1.6px solid var(--ink); pointer-events:none; z-index:30;}
-.wb-sheetframe::before{content:""; position:absolute; inset:4px; border:1px solid var(--ink); opacity:.45;}
-.wb-zonelab{
-  position:fixed; z-index:31; pointer-events:none;
-  font-family:'Courier New',ui-monospace,monospace; font-size:10px; font-weight:700; letter-spacing:.08em;
-  color:var(--ink); opacity:.75; background:var(--paper); padding:0 5px; line-height:1.4;
-}
-.wb-zl-top{position:absolute; top:calc(var(--wb-navtop) + 11px); transform:translateX(-50%);}
-.wb-zl-bottom{bottom:calc(var(--wb-footvis) + 12px); transform:translateX(-50%);}
-.wb-zl-left{left:13px; transform:translateY(-50%);}
-.wb-zl-right{right:13px; transform:translateY(-50%);}
-@media (max-width:720px){ .wb-sheetframe, .wb-zonelab{display:none;} }
-html.wb-sheet-off .wb-sheetframe, html.wb-sheet-off .wb-zonelab{display:none;}
-@media print{ .wb-sheetframe, .wb-zonelab{display:none !important;} body{background-image:none !important; padding-top:0 !important;} }
-/* customer configurator: retire its own body border in favor of the sheet frame */
+body{ background:none; }
+@media print{ body{ padding-top:0 !important; } }
 body{margin:0; border:none; outline:none;}
 :root{--serif:Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif;}
-.mast .co, .mast h1, .stephead h2{font-family:'Rockwell',Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif;}
-/* square the finish-pass rounds to drawing-sheet crispness */
+.mast h1, .stephead h2{font-family:'Rockwell',Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif;}
 .choice, .custpanel, .sheet, .optcat, .cfg-mcard, .inquirepanel, .rmodal .rbox,
 .stdfeat, .customwrap, .afthelm, .catprompt, .ticket, .modelnotes .optnote,
-.finder .searchbox, .snotes, .drivegrid .choice{ border-radius:2px; }</style>
-<script id="wb-industrial-skin-js">
+.finder .searchbox, .snotes, .drivegrid .choice{ border-radius:2px; }
+/* The showroom address line stays in the markup: it is the letterhead of the printed build sheet. */
+@media screen{
+  .mast{ padding-left:24px; padding-right:24px; }
+  .mast .addr{ display:none; }
+  .mast .tag{ max-width:760px; margin-left:auto; margin-right:auto; }
+}
+@media print{
+  .mast{ text-align:left; }
+  .mast h1{ text-transform:none; }
+  .mast .co{ font-family:'Rockwell',Georgia,Palatino,'Palatino Linotype','Times New Roman',Times,serif; }
+  .mast .crumb, .mast .mastrule{ display:none !important; }
+}
+</style>
+<script id="wb-site-skin-js">
 (function () {
   "use strict";
   function init() {
-    if (document.querySelector(".wb-sheetframe")) return;
-    /* Publish the real header height as --wb-navtop so the sheet frame and the
-       top zone labels start BELOW the site header instead of crossing it
-       (2026-08-31, Stephen's feedback). Measured, not hardcoded: house.css is
-       changing the nav's height. Re-measured on resize and on load because the
-       nav bar wraps to two rows in the 901-1283px band. Deliberately NOT on
-       scroll: this reserves a band the height of the header, it does not chase
-       the header down the page - see the CSS note above for the measurement. */
+    if (init.done) return; init.done = true;
+    /* Publish the real header height as --wb-navtop, so the page's own sticky parts sit BELOW the
+       site header. Measured, not hardcoded (the nav wraps to two rows at some widths), on load
+       and on resize. */
     var wbNav = document.querySelector("nav.nav");
     var wbSetNavTop = function () {
       document.documentElement.style.setProperty("--wb-navtop",
@@ -4477,55 +5011,6 @@ body{margin:0; border:none; outline:none;}
     wbSetNavTop();
     window.addEventListener("resize", wbSetNavTop);
     window.addEventListener("load", wbSetNavTop);
-    /* Footer band - see the CSS note above (2026-10-29). Measured on scroll
-       because the footer scrolls into view; rAF-throttled so it is one write
-       per frame. */
-    var wbFoot = document.getElementById("siteFooterWrap");
-    var wbFootTick = false;
-    var wbSetFootVis = function () {
-      wbFootTick = false;
-      var vis = 0;
-      /* a display:none footer (build-and-price hides it when iframed) measures 0x0 at
-         the origin, which would read as a full-height footer - so only a footer that
-         actually has height counts */
-      var wbFootBox = wbFoot ? wbFoot.getBoundingClientRect() : null;
-      if (wbFootBox && wbFootBox.height > 0) { vis = Math.max(0, Math.round(window.innerHeight - wbFootBox.top)); }
-      var navH = wbNav ? Math.round(wbNav.getBoundingClientRect().height) : 0;
-      var room = window.innerHeight - navH - 14 - vis;
-      document.documentElement.style.setProperty("--wb-footvis", vis + "px");
-      document.documentElement.classList.toggle("wb-sheet-off", room < 40);
-    };
-    var wbQueueFootVis = function () {
-      if (wbFootTick) return;
-      wbFootTick = true;
-      window.requestAnimationFrame(wbSetFootVis);
-    };
-    wbSetFootVis();
-    window.addEventListener("scroll", wbQueueFootVis, { passive: true });
-    window.addEventListener("resize", wbQueueFootVis);
-    window.addEventListener("load", wbQueueFootVis);
-    var f = document.createElement("div");
-    f.className = "wb-sheetframe"; f.setAttribute("aria-hidden", "true");
-    document.body.appendChild(f);
-    function zone(cls, prop, val, txt) {
-      var s = document.createElement("span");
-      s.className = "wb-zonelab " + cls; s.style[prop] = val;
-      s.textContent = txt; s.setAttribute("aria-hidden", "true");
-      document.body.appendChild(s);
-    }
-    var nums = ["4", "3", "2", "1"];
-    for (var i = 0; i < 4; i++) {
-      var x = (12.5 + i * 25) + "%";
-      zone("wb-zl-top", "left", x, nums[i]);
-      zone("wb-zl-bottom", "left", x, nums[i]);
-    }
-    /* A/B side labels centre on the FRAME, not on the window: the frame's top
-       edge moved down by the header height, so a flat 25%/75% of the viewport
-       would ride high - and on a short window the "B" pair would land on the
-       header we just cleared (2026-08-31). */
-    var wbSideY = function (p) { return "calc(var(--wb-navtop) + 7px + (100vh - var(--wb-navtop) - var(--wb-footvis) - 14px) * " + p + ")"; };
-    zone("wb-zl-left", "top", wbSideY(0.25), "B"); zone("wb-zl-right", "top", wbSideY(0.25), "B");
-    zone("wb-zl-left", "top", wbSideY(0.75), "A"); zone("wb-zl-right", "top", wbSideY(0.75), "A");
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", init); }
   else { init(); }
