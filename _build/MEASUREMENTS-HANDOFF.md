@@ -32,6 +32,7 @@ perl _build/add_measurements.pl <slug> "<Display Name>" "<path to the sheet>" [-
 | `models/supersportdrifter/` | 5175-23-WS-SSD | 23′ Layout Diagram |
 | `models/alaskan-xl-inboard/` | 5159-21-WS-AK XL-IB | 21′ Layout Diagram |
 | `models/scout-widebody/` | 5119-21-SCOUT WIDEBODY | 21′ Layout Diagram |
+| `models/alaskan-lt/` (2026-11-30) | 5370-16-CC-AK LT | 16′ Layout Diagram |
 
 Notes: SSD page covers 21/23/25′, the sheet is the 23′ (title says so). The AK XL IB sheet says
 "Aft Helm" while the file says WS; the caption leaves the config out.
