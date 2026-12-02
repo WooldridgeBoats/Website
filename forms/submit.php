@@ -175,20 +175,6 @@ $ROUTES = array(
 );
 $FROM_NAME   = 'Wooldridge Website';
 $AUTO_REPLY  = true;
-
-/* ─── the lead routes' auto-response (2 Dec 2026, Grant's ask via Stephen) ─
-   Build sheets, quote requests and the quiz send box are leads, and their
-   automatic reply is Danny's: it introduces him, promises a phone call within
-   a day (24 hours, weekends included - Stephen's ruling), and copies Danny and
-   Tyler so the customer has real people from the first email. Replies go to
-   Danny. Contact and careers keep the plain confirmation below, unchanged.
-   The 24-hour promise is backed by the Build Hub's lead alert on STEPHEN-11
-   (_LAUNCHER\lead-alert.ps1): a lead still unanswered in the Hub after 24
-   hours emails Stephen and Richard. Change the promise here and that script's
-   clock together. */
-$LEAD_ROUTES   = array('build', 'quote', 'quiz');
-$LEAD_REPLY_TO = 'danny@wooldridgeboats.com';
-$LEAD_CC       = 'danny@wooldridgeboats.com, tyler@wooldridgeboats.com';
 $MAX_UPLOAD  = 8 * 1024 * 1024;                  /* total attachment budget, bytes */
 $ALLOWED_EXT = array('pdf','doc','docx','jpg','jpeg','png','heic','webp');
 
@@ -221,24 +207,6 @@ function fail($code, $detail, $userMsg = null){
   exit;
 }
 function clean_header($s){ return trim(preg_replace('/[\r\n]+/', ' ', (string)$s)); }  /* header-injection guard */
-
-/* one "Key: value" line from the WB-INQUIRY block at the end of a lead's
-   summary (lead auto-response, 2 Dec 2026); '' when the block or key is absent */
-function wb_inq_field($body, $key){
-  $p = strpos((string)$body, 'WB-INQUIRY v1');
-  if ($p === false) return '';
-  if (preg_match('/^' . preg_quote($key, '/') . ':[ \t]*(.+?)[ \t]*$/m', substr((string)$body, $p), $m)) return $m[1];
-  return '';
-}
-/* "ANDREW S FAZEKAS" -> "Andrew", "Tim Bunao" -> "Tim"; '' for an empty name */
-function wb_first_name($name){
-  $n = trim(preg_replace('/\s+/', ' ', (string)$name));
-  if ($n === '') return '';
-  $f = explode(' ', $n);
-  $f = $f[0];
-  if (preg_match('/^[A-Z]{2,}$/', $f)) $f = ucfirst(strtolower($f));
-  return $f;
-}
 
 /* ─── the 'build' route's out-tray (12 Nov 2026) ───────────────────────
    Build & Price submissions are saved on this host BEFORE they are mailed,
@@ -331,17 +299,14 @@ function wb_queue_flush($home, $graph, $from, $canFinish){
     wb_log('QUEUE: delivered a saved build from ' . date('Y-m-d H:i', isset($item['saved']) ? (int)$item['saved'] : $now) . ': ' . basename($f));
     if (!empty($AUTO_REPLY) && isset($item['email']) && $item['email'] !== '' && isset($item['ar_body'])){
       try {
-        $arm = array(
+        $graph->send($from, array(
           'subject'      => isset($item['ar_subject']) ? $item['ar_subject'] : 'We received your inquiry - Wooldridge Boats',
           'body'         => array('contentType' => 'Text', 'content' => $item['ar_body']),
           'from'         => array('emailAddress' => array('address' => $from, 'name' => 'Wooldridge Boats')),
           'toRecipients' => array(array('emailAddress' => array('address' => $item['email'], 'name' => isset($item['name']) ? $item['name'] : ''))),
           'replyTo'      => array(array('emailAddress' => array('address' => isset($item['reply']) ? $item['reply'] : 'sales@wooldridgeboats.com'))),
           'internetMessageHeaders' => array(array('name' => 'X-Auto-Response-Suppress', 'value' => 'All')),
-        );
-        /* builds saved from 2 Dec 2026 on carry Danny's copy list; older saved files have none */
-        if (!empty($item['ar_cc']) && is_array($item['ar_cc'])) $arm['ccRecipients'] = wb_graph_rcpt($item['ar_cc']);
-        $graph->send($from, $arm);
+        ));
       } catch (WBGraphError $e){
         wb_log('QUEUE: the copy to the submitter failed (the saved build itself DID deliver): ' . $e->getMessage());
       }
@@ -561,55 +526,16 @@ $fromDomain = (strpos($FROM, '@') !== false) ? substr($FROM, strpos($FROM, '@') 
 $to      = $route['to'];
 $envRcpt = array_merge(wb_addr_list($to), wb_addr_list($route['cc']));
 
-$ar_reply = $route['reply'];
-$ar_cc    = array();
-if (in_array($form, $LEAD_ROUTES, true)){
-  /* Danny's reply - see $LEAD_ROUTES above. A build names the boat from the
-     WB-INQUIRY block the page sends ("16' Alaskan LT"). A quote request does
-     not: its Model line is our best-fit pick, not necessarily the boat they
-     asked about. */
-  $first = wb_first_name($name);
-  if ($form === 'build'){
-    $mdl  = wb_inq_field($body, 'Model');
-    $len  = wb_inq_field($body, 'Length');
-    $what = trim((preg_match('/^\d{2}$/', $len) ? $len . "' " : '') . $mdl);
-    $thanks     = 'Thank you for sending us your ' . ($what !== '' ? $what . ' ' : '') . 'build.';
-    $ar_subject = 'Your ' . ($what !== '' ? $what . ' ' : '') . 'build — Wooldridge Boats';
-  } else if ($form === 'quote'){
-    $thanks     = 'Thank you for your quote request.';
-    $ar_subject = 'Your quote request — Wooldridge Boats';
-  } else {
-    $thanks     = 'Thank you for sending us your quiz answers.';
-    $ar_subject = 'Your Which Wooldridge answers — Wooldridge Boats';
-  }
-  $call = (strlen(preg_replace('/\D+/', '', $phone)) >= 7)
-    ? "I'm Danny Cook, the Sales Manager here, and I'll call you within a day at the number you gave us."
-    : "I'm Danny Cook, the Sales Manager here, and I'll be in touch within a day. If you'd like a call, reply with the best number to reach you.";
-  $ar_b = 'Hi' . ($first !== '' ? ' ' . $first : '') . ",\n\n"
-        . $thanks . "\n\n"
-        . $call . " We can go over any of the options, talk through power or layout, or work out what suits your water best. "
-        . "If you'd rather not wait, just reply here or call us at (206) 722-8998.\n\n"
-        . "I've also copied Tyler Lee, our Marketing Director. If you'd like more photos, video or anything else that helps you picture the boat, he can get that to you easily.\n\n"
-        . "We're looking forward to working with you.\n\n"
-        . "Thank you!\n\n"
-        . "Danny Cook\nSales Manager\nWooldridge Boats\nOffice: (206) 722-8998\nDirect: (206) 210-9604\ndanny@wooldridgeboats.com\nwooldridgeboats.com\n\n"
-        . "----------------------------------------\n"
-        . "A copy of what you sent us:\n\n"
-        . $body;
-  $ar_reply = $LEAD_REPLY_TO;
-  $ar_cc    = wb_addr_list($LEAD_CC);
-} else {
-  $ar_b = "Thank you for your inquiry — this is an automatic confirmation that it reached us.\n\n"
-        . "A real person will be in contact with you within 2-3 business days.\n\n"
-        . "If it's time-sensitive, call the shop directly: (206) 722-8998, Mon-Thu 6:00am-4:30pm Pacific.\n\n"
-        . "Wooldridge Boats - 1303 S 96th St, Seattle, WA 98108\nFamily built since 1915.\n\n"
-        . "----------------------------------------\n"
-        . "A copy of what you sent us:\n\n"
-        . $body;
-  $ar_subject = 'We received your ' . ($form === 'careers' ? 'application' : 'inquiry') . ' — Wooldridge Boats';
-}
+$ar_b = "Thank you for your inquiry — this is an automatic confirmation that it reached us.\n\n"
+      . "A real person will be in contact with you within 2-3 business days.\n\n"
+      . "If it's time-sensitive, call the shop directly: (206) 722-8998, Mon-Thu 6:00am-4:30pm Pacific.\n\n"
+      . "Wooldridge Boats - 1303 S 96th St, Seattle, WA 98108\nFamily built since 1915.\n\n"
+      . "----------------------------------------\n"
+      . "A copy of what you sent us:\n\n"
+      . $body;
 if ($parts) $ar_b .= "\n(Your attached file" . (count($parts) > 1 ? "s" : "") . " reached us too, but "
       . (count($parts) > 1 ? "they aren't" : "it isn't") . " included in this copy.)\n";
+$ar_subject = 'We received your ' . ($form === 'careers' ? 'application' : 'inquiry') . ' — Wooldridge Boats';
 
 /* ─── transport 'graph': two HTTPS round trips, then the truth ────── */
 if ($TRANSPORT === 'graph'){
@@ -655,8 +581,7 @@ if ($TRANSPORT === 'graph'){
       'tries'      => 0,
       'name'       => $name,
       'email'      => $email,
-      'reply'      => $ar_reply,
-      'ar_cc'      => $ar_cc,
+      'reply'      => $route['reply'],
       'gm'         => $gm,
       'ar_subject' => $ar_subject,
       'ar_body'    => $ar_b,
@@ -686,18 +611,16 @@ if ($TRANSPORT === 'graph'){
      auto-response is NOT a failed submission; log it and still say yes */
   if ($AUTO_REPLY && $email !== ''){
     try {
-      $arm = array(
+      $graph->send($FROM, array(
         'subject'      => $ar_subject,
         'body'         => array('contentType' => 'Text', 'content' => $ar_b),
         'from'         => array('emailAddress' => array('address' => $FROM, 'name' => 'Wooldridge Boats')),
         'toRecipients' => array(array('emailAddress' => array('address' => $email, 'name' => $name))),
-        'replyTo'      => array(array('emailAddress' => array('address' => $ar_reply))),
+        'replyTo'      => array(array('emailAddress' => array('address' => $route['reply']))),
         /* Auto-Submitted cannot ride Graph (custom headers must be x-);
            X-Auto-Response-Suppress is the one Exchange honors anyway */
         'internetMessageHeaders' => array(array('name' => 'X-Auto-Response-Suppress', 'value' => 'All')),
-      );
-      if ($ar_cc) $arm['ccRecipients'] = wb_graph_rcpt($ar_cc);   /* lead routes: Danny + Tyler */
-      $graph->send($FROM, $arm);
+      ));
     } catch (WBGraphError $e){
       wb_log('auto-response to the submitter failed (submission itself DID send): ' . $e->getMessage());
     }
@@ -779,8 +702,7 @@ if ($AUTO_REPLY && $email !== ''){
   $ar_h[] = 'Message-ID: <' . md5(uniqid('ar', true)) . '@' . $fromDomain . '>';
   $ar_h[] = 'From: ' . wb_addr($FROM, 'Wooldridge Boats');
   $ar_h[] = 'To: ' . wb_addr($email, $name);
-  $ar_h[] = 'Reply-To: ' . $ar_reply;
-  if ($ar_cc) $ar_h[] = 'Cc: ' . implode(', ', $ar_cc);
+  $ar_h[] = 'Reply-To: ' . $route['reply'];
   $ar_h[] = 'Subject: ' . wb_hdr($ar_subject);
   $ar_h[] = 'Auto-Submitted: auto-replied';
   $ar_h[] = 'X-Auto-Response-Suppress: All';
@@ -788,7 +710,7 @@ if ($AUTO_REPLY && $email !== ''){
   $ar_h[] = 'Content-Type: text/plain; charset=utf-8';
 
   try {
-    $smtp->send($FROM, array_merge(array($email), $ar_cc), implode("\r\n", $ar_h) . "\r\n\r\n" . $ar_b);
+    $smtp->send($FROM, array($email), implode("\r\n", $ar_h) . "\r\n\r\n" . $ar_b);
   } catch (WBSmtpError $e){
     wb_log('auto-response to the submitter failed (submission itself DID send): ' . $e->getMessage());
   }
