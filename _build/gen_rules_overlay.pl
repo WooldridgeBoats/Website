@@ -31,6 +31,7 @@ my %APPROVED = map { $_ => 1 } qw(
   CANON-2026-10-28-B
   CANON-2026-10-28-A
   CANON-2026-10-28-C
+  CANON-2026-12-02-A
 );
 # ───────────────────────────────────────────────────────
 
@@ -439,6 +440,48 @@ for my $m (@$models){
   die "CANON-2026-10-28-E: rescue-gunnel publicHide set drifted\n  got  $got\n  want $want\n" unless $got eq $want;
 }
 
+# ── CANON-2026-12-02-A: console-only options on every tiller hull (Stephen with Grant, 2026-12-02, the tiller build spec
+#    section 4a, "hide them all"). On every model that sells an Open Tiller hull, these options are tagged to the model's
+#    other hull styles, so a tiller build cannot pick them (the page greys them "OPEN CENTER CONSOLE / WINDSHIELD ONLY"):
+#    center console door; cup holder recessed on dash; quick hydraulic steering and with tilt; tilt mechanism for cable
+#    steering and the Sportster's tilt cable steering; left-hand direct drive stick steer; leaning post with storage shelf;
+#    upholstered helm seats with Airwave base and their swivel/slide (the Airwave rows the Q-CFG-03 block adds included).
+#    Ruled allowed on a tiller, NOT tagged: Mercmonitor gauge upgrade, Zipwake trim tabs; canvas tops and the hard top left
+#    alone. A styleTag, like the windshield-on-console rows: canon's config_restriction cells are not changed by it.
+#    Derived by NAME and ASSERTED, like the blocks above.
+my %tillerConsoleOnly;
+{
+  my %addFor; push @{ $addFor{ $_->{m} } }, $_ for @add;
+  my %hidden = map { $_ => 1 } @hide;
+  my $re = qr/^(?:Center console door$|Cup holder . recessed on dash$|Quick hydraulic steering|Tilt mechanism installed for cable steering$|Tilt cable steering$|Left-hand direct drive stick steer|Leaning post with storage shelf|(?:Low|High)-back upholstered helm-seat with Airwave suspension base$|Swivel \/ slide for (?:upholstered helm-seat|custom upholstered seat), installed$)/;
+  for my $m (@$models) {
+    next unless grep { $_->{id} eq 'tiller' } @{$m->{styles}};
+    my @other = map { $_->{id} } grep { $_->{id} ne 'tiller' } @{$m->{styles}};
+    die "CANON-2026-12-02-A: $m->{id} has no hull style besides tiller\n" unless @other;
+    my @items = map { @{$_->{items}} } @{$m->{cats}};
+    push @items, @{ $addFor{ $m->{id} } || [] };
+    for my $it (@items) {
+      my $nm = $renames{ $it->{id} } // $it->{nm};   # the shown name (AUD-TYPO-01 de-doubles "helm-seat seat")
+      next if $hidden{ $it->{id} } || $nm !~ $re;
+      die "CANON-2026-12-02-A: $it->{id} already carries a hull-style restriction\n" if exists $it->{style};
+      $tillerConsoleOnly{ $it->{id} } = @other > 1 ? [@other] : $other[0];
+    }
+  }
+  my $got  = join(',', sort keys %tillerConsoleOnly);
+  my $want = join(',', sort qw(
+    lt_fabricatio_4_32 ak_fabricatio_4_35 xlt_fabricatio_4_31 xl_fabricatio_4_34 skagit_fabricatio_4_35 sport_fabricatio_4_37 ssd_fabricatio_4_35 sportster_fabricatio_5_35
+    lt_rigging_5_45 ak_rigging_5_54 xlt_rigging_5_48 xl_rigging_5_59 skagit_rigging_5_61 sport_rigging_5_63 ssd_rigging_5_64 sportster_rigging_6_57
+    lt_steering_3_21 lt_steering_3_22 ak_steering_3_23 ak_steering_3_24 xlt_steering_3_20 xlt_steering_3_21 xl_steering_3_22 xl_steering_3_23
+    rogue_steering_2_12 rogue_steering_2_13 skagit_steering_3_23 skagit_steering_3_24 sport_steering_3_25 sport_steering_3_26 ssd_steering_3_24 ssd_steering_3_25
+    lt_steering_3_20 ak_steering_3_22 xlt_steering_3_19 xl_steering_3_21 rogue_steering_2_11 skagit_steering_3_22 sport_steering_3_24 ssd_steering_3_23 sportster_steering_4_27
+    sportster_steering_4_28
+    lt_seating_2_16 ak_seating_2_14 xlt_seating_2_15 xl_seating_2_13 rogue_seating_1_7 skagit_seating_2_14 sport_seating_2_14 ssd_seating_2_13 sportster_seating_3_19
+    ak_seating_2_15 ak_seating_2_16 ak_seating_2_17 xl_seating_2_14 xl_seating_2_15 xl_seating_2_16 skagit_seating_2_15 skagit_seating_2_16 skagit_seating_2_17
+    sport_seating_airwave_low sport_seating_airwave_high sport_seating_airwave_sws ssd_seating_airwave_low ssd_seating_airwave_high ssd_seating_airwave_sws
+    sportster_seating_3_20 sportster_seating_3_21 sportster_seating_3_22));
+  die "CANON-2026-12-02-A: tiller console-only set drifted\n  got  $got\n  want $want\n" unless $got eq $want;
+}
+
 # ── blocks, each keyed to its question ──
 my @BLOCKS = (
   { q => 'AUD-TYPO-01', t => 'de-double "helm-seat seat" -> "helm-seat" (the clean spelling the other price sheets use for the same product)',
@@ -497,6 +540,8 @@ my @BLOCKS = (
     live => { excludes => \%fuelExcl } },
   { q => 'CANON-2026-10-28-E', t => q{"Rescue gunnel - government use only" ($3,499, 12 models) stays in canon, QuickBooks and the Sales Order Creator but leaves the public configurator and price sheets (Stephen, 2026-10-28, Christian request 8VWNOEP); canon rows untouched},
     live => { publicHide => \@rescueHide } },
+  { q => 'CANON-2026-12-02-A', t => q{Console-only options on every Open Tiller hull: center console door, recessed dash cup holder, quick hydraulic steering (and with tilt), tilt cable steering, left-hand stick steer, leaning post, upholstered Airwave helm seats and their swivel/slide (Stephen with Grant, 2026-12-02, tiller build spec 4a); Mercmonitor and Zipwake stay allowed, canvas and hard tops untouched; canon rows untouched},
+    live => { styleTags => \%tillerConsoleOnly } },
 );
 
 # ── merge approved blocks into the live keys ──
