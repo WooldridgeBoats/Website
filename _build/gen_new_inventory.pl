@@ -25,6 +25,7 @@ use File::Path qw(make_path remove_tree);
 use Cwd qw(abs_path);
 use JSON::PP;
 use Digest::MD5;
+use File::Glob qw(bsd_glob);   # plain glob() splits on spaces, and the P3 repo path has them (2026-12-03)
 
 my $check = grep { $_ eq '--check' } @ARGV;
 my $root  = dirname(dirname(abs_path(__FILE__)));
@@ -55,12 +56,24 @@ for my $b (@all) {
   if ($b->{dealer} && !$dealers{ $b->{dealer} }) { push @problems, "$h: dealer '$b->{dealer}' isn't in dealers"; next }
   if ($b->{sold}) { print "  $h: sold - not shown\n"; next }
   my $dir = "$root/assets/newinv/$h";
-  opendir(my $dh, $dir) or do { print "  $h: no photos yet (assets/newinv/$h) - not shown until build_new_inventory.sh brings them in\n"; next };
-  my @nn = sort grep { /^\d\d\.jpg$/ } readdir $dh; closedir $dh;
-  my @mm = -d "$dir/mobile" ? do { opendir my $m, "$dir/mobile"; my @x = sort grep { /^\d\d\.jpg$/ } readdir $m; @x } : ();
-  unless (@nn && -f "$dir/hero.jpg") { print "  $h: photos incomplete (need hero.jpg + NN.jpg) - not shown\n"; next }
+  my (@nn, @mm);
+  if (opendir(my $dh, $dir)) {
+    @nn = sort grep { /^\d\d\.jpg$/ } readdir $dh; closedir $dh;
+    @mm = -d "$dir/mobile" ? do { opendir my $m, "$dir/mobile"; my @x = sort grep { /^\d\d\.jpg$/ } readdir $m; @x } : ();
+  }
+  unless (@nn && -f "$dir/hero.jpg") {
+    # "photos_coming": true lists the boat before its photos exist (Stephen 2026-12-03, at Tyler's ask): its page has
+    # no hero or gallery and its card says "Photos coming" until build_new_inventory.sh brings the photos in.
+    unless ($b->{photos_coming}) {
+      print((-d $dir) ? "  $h: photos incomplete (need hero.jpg + NN.jpg) - not shown\n"
+                      : "  $h: no photos yet (assets/newinv/$h) - not shown until build_new_inventory.sh brings them in\n");
+      next;
+    }
+    print "  $h: no photos yet - shown anyway (photos_coming), with no hero or gallery\n";
+    @nn = (); @mm = ();
+  }
   for my $f (qw(len name price)) { push @problems, "$h: $f is empty" unless defined $b->{$f} && length $b->{$f} }
-  my $md5 = Digest::MD5->new; $md5->addfile(do { open my $f, '<:raw', $_ or die; $f }) for (glob("$dir/*.jpg"), glob("$dir/thumbs/*.jpg"));
+  my $md5 = Digest::MD5->new; $md5->addfile(do { open my $f, '<:raw', $_ or die; $f }) for (bsd_glob("$dir/*.jpg"), bsd_glob("$dir/thumbs/*.jpg"));
   $b->{_n} = @nn; $b->{_m} = @mm; $b->{_v} = substr($md5->hexdigest, 0, 8);
   $b->{_slug} = join '-', grep { length } ($b->{yr} // ''), 'wooldridge', $b->{len}, slugify($b->{name}), slugify($b->{cfg} // ''), $h;
   $b->{_d} = $b->{dealer} ? $dealers{ $b->{dealer} } : undef;
@@ -87,7 +100,7 @@ sub boat_page {
   my $kick = $b->{_d} ? 'IN STOCK &middot; AT OUR DEALER' : 'IN STOCK &middot; AT THE FACTORY';
   my $mast = qq{  <div class="crumb"><a href="/">HOME</a> / <a href="/new-inventory/">NEW BOATS</a> / } . nice($b) . qq{</div>\n}
            . qq{  <h1>} . nice($b) . qq{</h1><div class="kick">$kick</div><div class="tag">} . esc($b->{price}) . qq{ &nbsp;&middot;&nbsp; $loc</div>};
-  my $desc = esc(plain($b) . ", Hull #$b->{hull}, in stock at " . ($b->{_d} ? "$b->{_d}{name}, $b->{_d}{city}" : 'the Wooldridge factory in Seattle') . ". $b->{price}.");
+  my $desc = esc(plain($b) . ($b->{hide_hull} ? '' : ", Hull #$b->{hull}") . ", in stock at " . ($b->{_d} ? "$b->{_d}{name}, $b->{_d}{city}" : 'the Wooldridge factory in Seattle') . ". $b->{price}.");
   my $t = $tpl;
   my %r = (__TITLE__ => esc(plain($b)) . ' &mdash; New Boats &mdash; Wooldridge Boats', __DESC__ => $desc, __PATH__ => page($b),
            __PHOTOS__ => $photos, __NEWINV__ => "\n    $boatjs\n  ", __MAST__ => $mast);
@@ -105,27 +118,29 @@ sub card {
   my @specs;
   push @specs, '<span><b>Engine:</b> ' . esc($b->{eng}) . '</span>' if $b->{eng};
   push @specs, '<span><b>Location:</b> ' . where($b) . '</span>';
-  push @specs, '<span><b>Hull:</b> #' . esc($b->{hull}) . '</span>';
+  push @specs, '<span><b>Hull:</b> #' . esc($b->{hull}) . '</span>' unless $b->{hide_hull};   # "hide_hull": true keeps the number off its pages (Stephen 2026-12-03)
   my ($name, $phone) = $b->{_d} ? ($b->{_d}{name}, $b->{_d}{tel}) : ('Wooldridge Boats', '(206) 722-8998');
   push @specs, '<span><b>Contact:</b> <b>' . esc($name) . '</b> &middot; <a href="' . tel($phone) . '">' . esc($phone) . '</a></span>';
   my $n = $b->{_n};
   return join '',
     '<article class="inv polist" data-href="' . $href . '">',
       '<a class="invph" href="' . $href . '" aria-label="' . esc(plain($b)) . ' - open the boat\'s page"><span class="badge in">In Stock</span>',
-        '<img src="/assets/newinv/' . $b->{hull} . '/thumbs/hero.jpg' . vq($b) . '" alt="' . esc(plain($b)) . ', Hull ' . $b->{hull} . '" loading="lazy"></a>',
+        ($n ? '<img src="/assets/newinv/' . $b->{hull} . '/thumbs/hero.jpg' . vq($b) . '" alt="' . esc(plain($b)) . ', Hull ' . $b->{hull} . '" loading="lazy">'
+            : '<span class="phsoon">Photos coming</span>') . '</a>',
       '<div class="ibody"><div class="iyear">' . join(' &middot; ', grep { length } (esc($b->{yr} // ''), esc($b->{drive} // ''))) . '</div>',
         '<h3><a href="' . $href . '">' . $b->{len} . '&prime; ' . esc($b->{name}) . ($b->{cfg} ? ' ' . esc($b->{cfg}) : '') . '</a></h3>',
         '<div class="specs">' . join('', @specs) . '</div>',
         '<div class="irow"><span class="iprice">' . esc($b->{price}) . '</span>',
-          '<a class="ilink" href="' . $href . '">' . $n . ' photo' . ($n == 1 ? '' : 's') . ' &middot; View boat &rsaquo;</a></div></div>',
+          '<a class="ilink" href="' . $href . '">' . ($n ? $n . ' photo' . ($n == 1 ? '' : 's') : 'Photos coming') . ' &middot; View boat &rsaquo;</a></div></div>',
     '</article>';
 }
 
 # ---- the homepage New Boats cards: up to 3, the same cards as the Pre-Owned column (Tyler 2026-11-04) --
 sub home_card {
-  @show or return qq{        <div class="listings newinv-row">\n          <p class="newinv-note">New boats ready to run show up here as they come off the line. Call the shop at <a href="tel:+12067228998">(206)&nbsp;722-8998</a>.</p>\n        </div>\n};
+  my @home = grep { $_->{_n} } @show;   # homepage cards are photos: a photos_coming boat waits for its photos
+  @home or return qq{        <div class="listings newinv-row">\n          <p class="newinv-note">New boats ready to run show up here as they come off the line. Call the shop at <a href="tel:+12067228998">(206)&nbsp;722-8998</a>.</p>\n        </div>\n};
   my $cards = '';
-  for my $b (@show[0 .. ($#show < 2 ? $#show : 2)]) {
+  for my $b (@home[0 .. ($#home < 2 ? $#home : 2)]) {
     my $blurb = esc($b->{eng} ? "$b->{eng}. " : '') . ($b->{_d} ? 'Ready now at ' . esc($b->{_d}{name}) . '.' : 'Ready now at the factory.');
     $cards .= qq{          <a class="listing" href="} . page($b) . qq{">\n}
       . qq{            <div class="nm">} . ($b->{yr} ? esc($b->{yr}) . ' ' : '') . qq{$b->{len}&prime; } . esc($b->{name}) . ($b->{cfg} ? ' ' . esc($b->{cfg}) : '') . qq{</div>\n}

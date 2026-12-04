@@ -200,13 +200,15 @@ __MAST__
     /* ---- hero: the model pages' slider markup (assets/hero-slider.js), one slide per boat ---- */
     const cap = b => (b.yr ? b.yr + ' ' : '') + esc(b.name) + ' &#8212; ' + b.len + '&#8242;' + (b.cfg ? ' ' + esc(b.cfg) : '');
     const hero = document.getElementById('invhero');
+    /* "photos_coming": a boat listed before its photos (Stephen 2026-12-03): no hero until they land */
+    if (!ph(boats[0]).n) { hero.remove(); document.body.classList.add('inv-nophotos'); } else
     hero.innerHTML = '<div class="hs-view"><div class="hs-track">' + boats.map((b, i) =>
         '<div class="hs-slide" data-cap="' + cap(b) + '" data-hull="' + esc(b.hull) + '">' +
         '<img src="' + dir(b) + 'hero.jpg' + q(b) + '" alt="' + title(b) + ', Hull ' + esc(b.hull) + '"' +
         (i ? ' loading="lazy"' : ' fetchpriority="high"') + '>' + stamp(b) + '</div>').join('') + '</div></div>' +
       '<figcaption><span class="hs-cap"><span class="hs-model">' + (boats[0].yr ? boats[0].yr + ' ' : '') + esc(boats[0].name) +
       '</span><span class="hs-sep"> &#8212; </span><span class="hs-spec">' + boats[0].len + '&#8242;' + (boats[0].cfg ? ' ' + esc(boats[0].cfg) : '') +
-      '</span></span><span class="ref">HULL #' + esc(boats[0].hull) + '</span></figcaption>';
+      '</span></span>' + (boats[0].hide_hull ? '' : '<span class="ref">HULL #' + esc(boats[0].hull) + '</span>') + '</figcaption>';
 
     /* ---- one section per boat: title, words, the gallery card, facts, buttons ---- */
     function section(b){
@@ -216,7 +218,7 @@ __MAST__
         : '<span class="mcbadge">' + n + ' photo' + (n === 1 ? '' : 's') + '</span>';
       const card = n ? '<div class="modelcards mc-single roomy"><a class="mcard" href="' + dir(b) + '01.jpg' + q(b) + '" data-hull="' + esc(b.hull) + '">' +
           '<img src="' + dir(b) + 'thumbs/cover.jpg' + q(b) + '" alt="' + title(b) + ', Hull ' + esc(b.hull) + '" loading="lazy">' + badge +
-          '<span class="mcmeta"><b>' + b.len + '&#8242; ' + esc(b.name) + '</b><span>' + (b.cfg ? esc(b.cfg) + ' &#183; ' : '') + 'Hull #' + esc(b.hull) + '</span></span></a></div>' : '';
+          '<span class="mcmeta"><b>' + b.len + '&#8242; ' + esc(b.name) + '</b><span>' + [b.cfg ? esc(b.cfg) : '', b.hide_hull ? '' : 'Hull #' + esc(b.hull)].filter(Boolean).join(' &#183; ') + '</span></span></a></div>' : '';
       const facts = [
         [b.sold ? 'Sold' : 'Price', b.sold ? 'Sold' : esc(b.price), 'price'],
         ['Model Year', b.yr ? esc(String(b.yr)) : ''],
@@ -225,7 +227,7 @@ __MAST__
         ['Trailer',    b.trailer ? esc(b.trailer) : ''],
         ['Side Vinyl', b.vinyl ? esc(b.vinyl) : ''],
         ['Location',   b.dealer ? esc(b.dealer.name) + '<br><i>' + esc(b.dealer.city) + '</i>' : 'Factory<br><i>Seattle, WA</i>'],
-        ['Hull',       '#' + esc(b.hull)]
+        ['Hull',       b.hide_hull ? '' : '#' + esc(b.hull)]   /* "hide_hull": true (Stephen 2026-12-03) */
       ].filter(x => x[1]);
       /* dealer boats (Tyler 2026-11-04): buyers deal with that dealer, so the buttons are theirs */
       const d = b.dealer, tel = d ? String(d.tel).replace(/[^\d+]/g, '') : '';

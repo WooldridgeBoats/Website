@@ -6,6 +6,8 @@
     "  perl _build/gen_new_inventory.pl   after editing this file. It writes /new-inventory/ (the card grid), one page per",
     "  boat at /new-inventory/<slug>/, the homepage New Boats card and assets/instock.js (the In Stock menu link).",
     "A boat only shows once its photos are in assets/newinv/<HULL>/. dealer: a key from 'dealers' (blank = at the factory).",
+    "photos_coming: true lists a boat before its photos exist: no hero or gallery, its card says Photos coming (Stephen 2026-12-03).",
+    "hide_hull: true keeps the hull number off that boat's page and card (the URL and photo folder still use it).",
     "sold:true takes the boat off (a SOLD stamp design is still to come: ask Tyler). Order here = order on the page.",
     "Leave a field \"\" rather than guessing; price is the official price (Tyler).",
     "features / trailerfeat: optional equipment list (e.g. a dealer's spec sheet) shown under the facts. trailer: short Trailer fact."
@@ -130,6 +132,44 @@
         "Engine hung, rigged and tested at the factory"
       ],
       "trailerfeat": "EZ Loader 96BT 17-20 4400 trailer: dual torsion axles, oil bath bearings, spare tire, slick bunks, load guides, 2\" ball, 4-way flat pin."
+    },
+    {
+      "hull": "5162",
+      "yr": 2025,
+      "len": 18,
+      "name": "Rogue",
+      "cfg": "Center Console Prototype",
+      "drive": "Outboard Jet",
+      "eng": "Yamaha 150 V MAX HPDI two-stroke outboard jet",
+      "price": "$62,203",
+      "vinyl": "",
+      "trailer": "EZ Loader 16-18 2800",
+      "mpage": "/models/rogue/",
+      "dealer": "",
+      "sold": false,
+      "photos_coming": true,
+      "hide_hull": true,
+      "desc": [
+        "Own the one that started it all! Before the Rogue ever had a price sheet, it had this boat. This is the very first Rogue we built: the prototype that took a family that has been building boats since 1915 into welded plastic. Every Rogue that has left our Seattle shop since was shaped by what we learned on this one.",
+        "It has earned every mark on it. For over two years this boat has been our test bed: run hard, re-powered, and rigged and re-rigged while we dialed in the design. The foam decking shows it. The hull shrugged it off, which is exactly what we built it to prove. HDPE slides over what aluminum bounces off, and this one has the miles to back it up.",
+        "Today it runs a Yamaha 150 V MAX HPDI two-stroke on a jet: the snap two-stroke fans love, with a urethane jet foot and a rock ejector for the shallow, rocky runs this boat was built for. It comes on a galvanized EZ Loader trailer.",
+        "We won't pretend it's pretty. The foam decking is worn and torn in places, and it carries a few quirks you only find on a first-of-its-kind boat. That's the deal: a real piece of Wooldridge history at a used-boat price. Run it up rocky water without a second thought about the first scratch, or re-deck it and make it your own.",
+        "Own the original Rogue! Call us here at the factory, or come see it in person."
+      ],
+      "features": [
+        "The first Rogue ever built: the prototype for the whole line",
+        "Fully welded HDPE hull with the Wooldridge jet tunnel",
+        "Yamaha 150 V MAX HPDI two-stroke outboard jet, with rigging kit",
+        "Urethane jet foot and rock ejector",
+        "Less than 50 hours on the motor",
+        "Powder-coated center console with steering helm, cable and storage",
+        "1,000 marine cranking amp starting battery in the transom",
+        "14-gallon topside fuel tank with disconnect fittings, secured under the front deck",
+        "Fuel-water separator in the transom",
+        "EVA foam decking: worn and torn in places",
+        "Sold as-is, no warranty"
+      ],
+      "trailerfeat": "EZ Loader 16-18 2800 galvanized trailer with guides, and a spare wheel and tire on a heavy-duty carrier."
     }
   ]
 }

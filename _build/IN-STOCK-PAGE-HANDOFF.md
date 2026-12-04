@@ -9,6 +9,18 @@
 >   their card + page show the dealer as Location and the dealer's buttons/phone. Sunland Sales is in `dealers`.
 > - A boat shows only once its photos are in assets/newinv/<HULL>/ (an empty master folder is skipped).
 > - The old NEWINV list inside new-inventory/index.html is gone; anything below about it is history.
+>
+> **2026-12-03 (Stephen, at Tyler's ask): two per-boat switches in newinv.json, first used on hull 5162, the
+> original Rogue prototype (used, sold as-is, $62,203 per Grant).**
+> - `"photos_coming": true` lists a boat before its photos exist: its page has no hero (so no stamp) and no
+>   gallery card, its card on /new-inventory/ says "Photos coming", and it stays off the homepage cards. Once
+>   build_new_inventory.sh brings its photos in, it builds like any other boat; the switch can then come out.
+> - `"hide_hull": true` keeps the hull number off that boat's page (caption, gallery card, Hull fact, meta
+>   description) and its card. The URL and the photo folder still use the number.
+> - Fixed the same day: the photo cache stamp used Perl's `glob()`, which splits on spaces, so the builder died on
+>   the P3 (its repo path has spaces). Now `bsd_glob()`; the three existing boats' stamps came out unchanged.
+> - Still Tyler's, by Stephen's call: the NEW BOATS crumb/title on a used boat, and the stamp words for it
+>   (Stephen's idea was PROTOTYPE / No. 1).
 
 ## ADD A NEW BOAT (the checklist; Tyler types `/new-boat`) - 2026-11-04
 
