@@ -277,7 +277,7 @@
       for (let i = 1; i <= n; i++) {
         const a = document.createElement('a');
         a.href = d + nn(i) + '.jpg' + q(b);
-        a.dataset.m = (b.yr ? b.yr + ' ' : '') + b.name; a.dataset.len = b.len; a.dataset.cfg = b.cfg || ''; a.dataset.hull = b.hull; a.dataset.slug = 'newinv';
+        a.dataset.m = (b.yr ? b.yr + ' ' : '') + b.name; a.dataset.len = b.len; a.dataset.cfg = b.cfg || ''; a.dataset.hull = b.hide_hull ? '' : b.hull; a.dataset.slug = 'newinv';   /* the viewer caption prints Hull # (gallery.js) */
         const img = document.createElement('img'); img.src = d + 'thumbs/' + nn(i) + '.jpg' + q(b); img.alt = '';
         a.appendChild(img); list.push(a);
       }
