@@ -198,7 +198,7 @@ don't load and screenshots come out blank; check the DOM, or use `_build/snap.sw
 
 ### Landing Craft (2026-10-08)
 - Tyler's calls: 2 lengths, a 21′ Center Console (hull 5081) and a 24′ Cabin (hull 4632); hero slider
-  like the Agency page (01 = 24′ Cabin, 02 = 21′ CC); video section removed; NO specs or standard
+  like the Agency page (01 = 24′ Cabin, 02 = 21′ CC); video section removed (back 2026-12-08: one Live2Boat video of the 24′ LC-1892 Cabin, thumb assets/video-thumbs/landing-craft-24-cabin-lc-1892.jpg); NO specs or standard
   features ("super custom boats"). h1 stays "Landing Crafts", kick "WORKBOAT · CUSTOM QUOTED", no
   Legacy label (not asked for). `@MODELS` lens is `[]`, so nothing auto-tags as legacy.
 - **Model names (Tyler, 2026-10-08):** each landing craft's MODEL NAME is `LC-NNNN` (the number is NOT the
