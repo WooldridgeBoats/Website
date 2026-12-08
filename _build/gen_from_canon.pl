@@ -82,7 +82,8 @@
 #      change is the printed date is left as it was, Tyler's rule adopted by Stephen 2026-10-19;
 #      the changed ones are placed with the old ones archived and published to SALES TOOLS);
 #      the ITEM CODE LOOKUP page (P3; since 2026-10-20 also carried into CANON.html's "Item codes" tab by
-#      QB IMPORT/_build/embed_lookup.pl); the used-boat appraiser;
+#      QB IMPORT/_build/embed_lookup.pl); the used-boat appraiser; (since 2026-12-08 these three tools live in the Build Hub,
+#      BUILD MASTERS/TOOLS/<TOOL>/index.html, and only the P3 - the machine holding the Hub's repository - writes them; see step 6d);
 #      the prop selector; the "Boat facts" view in CANON.html (CANON/_build/BOAT FACTS/
 #      build_boat_facts.pl, every real run, a failure is loud but not fatal); the Pricing data half of CANON.html
 #      (QB IMPORT/_build/census/run_census.ps1 - P3 only, when a pricing mirror changed; it carries the standing
@@ -659,6 +660,23 @@ $pipeline  = "$sqh/60 SALES AND DEALERS/PRICE SHEETS/_PIPELINE" unless defined $
 $qb_import = "$odroot/Desktop/QB IMPORT" unless defined $qb_import;
 my $is_win = ($^O =~ /^(MSWin32|cygwin|msys)$/);
 my @done;
+# 2026-12-08 (Stephen's ruling): the internal tools move into the Build Hub, one folder each under BUILD HUB/BUILD MASTERS/TOOLS with
+# the page named index.html, served behind the Hub sign-in. Only Stephen's side writes into the Hub's folder: the machine that holds
+# the Hub's git repository (the P3). BUILD HUB/.git is a one-line pointer OneDrive carries to every machine; the folder it names exists
+# only where the repository lives. Anywhere else (Tyler's Mac, STEPHEN-11) a tool whose home is the Hub is not written, and ONE owed
+# line names them. On the Hub's machine steps d-f rebuild every run and write only what differs, so the next P3 run catches up.
+# The appraiser and the prop selector switch one at a time: their home is the Hub once their old SQUIRREL HOLE folder holds
+# "MOVED TO THE BUILD HUB.txt" (the cutover writes it, a rollback takes it away), which every machine can see.
+my $hub   = dirname($sqh) . '/BUILD HUB';
+my $tools = "$hub/BUILD MASTERS/TOOLS";
+my ($hub_owner, $hub_why) = (0, "no Build Hub library beside SQUIRREL HOLE here ($hub)");
+if (-f "$hub/.git") {
+  my ($gd) = slurp_bytes("$hub/.git") =~ /^gitdir:\s*(.+?)\s*$/m;
+  if (defined $gd && -d $gd && -d $tools) { ($hub_owner, $hub_why) = (1, '') }
+  else { $hub_why = 'this machine does not hold the Build Hub repository' . (defined $gd ? " ($gd)" : '') . (-d $tools ? '' : ", or $tools is missing") }
+}
+my @hub_owed;                        # tools whose home is the Hub that this machine may not write
+my $moved = sub { my ($old) = @_; return -f "$old/MOVED TO THE BUILD HUB.txt" };
 my ($packages_changed, $addons_changed) = (0, 0);
 my $mirror_changed = sub { my ($t) = @_; my $p = "$canon_dir/$t.csv"; return (-f $p ? slurp_bytes($p) : '') ne ($old_mirror{$t} // '') };
 # cygpath is called by its full path beside this perl, never by bare name: Stephen's PowerShell has no Git on PATH,
@@ -820,17 +838,23 @@ if ($mode eq 'xlsx' && !$dry) {
       if @chg && !defined $st_sheets && $sheets ne 'dry';
   }
 
-  # d. the sales desk's ITEM CODE LOOKUP page (Desktop, built by QB IMPORT/_build/gen_lookup_canon.pl - P3 only)
+  # d. the sales desk's ITEM CODE LOOKUP page (built by QB IMPORT/_build/gen_lookup_canon.pl - P3 only). Since 2026-12-08 it lives in the
+  #    Build Hub, BUILD MASTERS/TOOLS/ITEM CODE LOOKUP/index.html. On the Hub's machine it is rebuilt every run and written only when it
+  #    differs, so a run here catches up whatever an earlier run elsewhere owed; anywhere else it is owed (see the Hub block above).
   my @lk = grep { $mirror_changed->($_) } qw(BOATS ENGINES OPTIONS TRAILERS);
   push @lk, 'CARRY OUT' if $mirror_changed->('CARRY OUT');
-  if (!@lk) { printf "  %-28s its canon files did not change\n", 'ITEM CODE LOOKUP' }
+  if (!$hub_owner) { push @hub_owed, 'ITEM CODE LOOKUP (' . join(', ', @lk) . ' changed)' if @lk }
   elsif (-f "$qb_import/_build/gen_lookup_canon.pl") {
-    my $page = dirname($qb_import) . '/ITEM CODE LOOKUP.html';
+    my $page = "$tools/ITEM CODE LOOKUP/index.html";
+    mkdir dirname($page) unless -d dirname($page);
     my $new = "$tmpd/lookup.html";
-    in_dir("$qb_import/_build", sub { run_perl('gen_lookup_canon.pl', 'gen_lookup_canon.pl', '--canon', $canon_root, '--out', $new) });
+    # a fixed hash seed: the generator joins some search text in Perl hash order, so two unseeded runs on the same canon differ in
+    # about 1,200 characters and the page would be rewritten (and CANON.html re-embedded) on every run (measured 2026-12-08)
+    { local $ENV{PERL_HASH_SEED} = 0; local $ENV{PERL_PERTURB_KEYS} = 0;
+      in_dir("$qb_import/_build", sub { run_perl('gen_lookup_canon.pl', 'gen_lookup_canon.pl', '--canon', $canon_root, '--out', $new) }) }
     if (-f $page && same_but_stamps(slurp_bytes($new), slurp_bytes($page))) { printf "  %-28s unchanged\n", 'ITEM CODE LOOKUP' }
     else {
-      put_atomic($page, slurp_bytes($new), 'ITEM CODE LOOKUP.html'); push @done, 'ITEM CODE LOOKUP rebuilt from canon';
+      put_atomic($page, slurp_bytes($new), 'ITEM CODE LOOKUP (Build Hub)'); push @done, 'ITEM CODE LOOKUP rebuilt from canon (Build Hub)';
       # 2026-10-20: the page is also the "Item codes" tab of CANON.html (embed_lookup.pl mirrors it between the LOOKUP markers).
       # Carry the rebuilt page into the tab now; a failure is loud, not fatal (the tab keeps the previous build until it is re-run).
       my $emb = "$qb_import/_build/embed_lookup.pl";
@@ -841,28 +865,47 @@ if ($mode eq 'xlsx' && !$dry) {
         else { push @done, 'Item codes tab (CANON.html) refreshed from the rebuilt lookup page' }
       }
     }
-  } else { push @owed, 'ITEM CODE LOOKUP page: rebuild on the P3 (Desktop/QB IMPORT/_build/gen_lookup_canon.pl) - ' . join(', ', @lk) . ' changed' }
+  } else { push @owed, "ITEM CODE LOOKUP page: QB IMPORT/_build/gen_lookup_canon.pl not found under $qb_import" . (@lk ? ' - ' . join(', ', @lk) . ' changed' : '') }
 
-  # e. the used-boat appraiser (reads BOATS + TRAILERS)
+  # e. the used-boat appraiser (reads BOATS + TRAILERS). gencanon.pl stays in its SQUIRREL HOLE folder; the page moves to the Build Hub
+  #    (TOOLS/USED BOAT APPRAISER/index.html) on its own cutover day, which leaves MOVED TO THE BUILD HUB.txt in the old folder.
   my $ap = "$sqh/60 SALES AND DEALERS/TRADE INS AND PREOWNED/APPRAISAL TOOL";
-  if (!$mirror_changed->('BOATS') && !$mirror_changed->('TRAILERS')) { printf "  %-28s its canon files did not change\n", 'used-boat appraiser' }
-  elsif (-f "$ap/gencanon.pl" && -f "$ap/WB USED BOAT APPRAISER.html") {
-    my $copy = "$tmpd/appraiser.html"; { open my $fh, '>:raw', $copy or die "cannot write $copy\n"; print $fh slurp_bytes("$ap/WB USED BOAT APPRAISER.html"); close $fh }
+  my $ap_hub  = $moved->($ap);
+  my $ap_page = $ap_hub ? "$tools/USED BOAT APPRAISER/index.html" : "$ap/WB USED BOAT APPRAISER.html";
+  my $ap_chg  = $mirror_changed->('BOATS') || $mirror_changed->('TRAILERS');
+  if ($ap_hub && !$hub_owner) { push @hub_owed, 'used-boat appraiser (' . join(', ', grep { $mirror_changed->($_) } qw(BOATS TRAILERS)) . ' changed)' if $ap_chg }
+  elsif (!$ap_chg && !$ap_hub) { printf "  %-28s its canon files did not change\n", 'used-boat appraiser' }
+  elsif (-f "$ap/gencanon.pl" && -f $ap_page) {
+    my $copy = "$tmpd/appraiser.html"; { open my $fh, '>:raw', $copy or die "cannot write $copy\n"; print $fh slurp_bytes($ap_page); close $fh }
     run_perl('gencanon.pl', "$ap/gencanon.pl", $canon_dir, $copy);
-    if (same_but_stamps(slurp_bytes($copy), slurp_bytes("$ap/WB USED BOAT APPRAISER.html"))) { printf "  %-28s unchanged\n", 'used-boat appraiser' }
-    else { put_atomic("$ap/WB USED BOAT APPRAISER.html", slurp_bytes($copy), 'WB USED BOAT APPRAISER.html'); push @done, 'used-boat appraiser price block regenerated' }
-  } else { push @owed, 'used-boat appraiser: not reachable from here (SQUIRREL HOLE/60.../APPRAISAL TOOL)' }
+    if (same_but_stamps(slurp_bytes($copy), slurp_bytes($ap_page))) { printf "  %-28s unchanged\n", 'used-boat appraiser' }
+    else { put_atomic($ap_page, slurp_bytes($copy), $ap_hub ? 'USED BOAT APPRAISER (Build Hub)' : 'WB USED BOAT APPRAISER.html'); push @done, 'used-boat appraiser price block regenerated' . ($ap_hub ? ' (Build Hub)' : '') }
+  } else { push @owed, "used-boat appraiser: not reachable from here ($ap_page, $ap/gencanon.pl)" }
 
-  # f. the prop selector (reads the ENGINES tab's motor list)
+  # f. the prop selector (reads the ENGINES tab's motor list). _PIPELINE stays in its SQUIRREL HOLE folder; the page and its two data
+  #    files move to the Build Hub (TOOLS/PROP SELECTOR/) on its own cutover day, which leaves MOVED TO THE BUILD HUB.txt in the old folder.
   my $pr = "$sqh/80 ENGINEERING AND DESIGN/PROPULSION REFERENCE/PROP SELECTOR";
-  if (!$mirror_changed->('ENGINES')) { printf "  %-28s its canon file did not change\n", 'prop selector' }
-  elsif (-f "$pr/_PIPELINE/build_reference.pl") {
+  my $pr_hub  = $moved->($pr);
+  my $pr_data = $pr_hub ? "$tools/PROP SELECTOR" : $pr;
+  my $pr_chg  = $mirror_changed->('ENGINES');
+  if ($pr_hub && !$hub_owner) { push @hub_owed, 'prop selector (ENGINES changed)' if $pr_chg }
+  elsif (!$pr_chg && !$pr_hub) { printf "  %-28s its canon file did not change\n", 'prop selector' }
+  elsif (-f "$pr/_PIPELINE/build_reference.pl" && -f "$pr_data/PROP TEST DATA.js") {
     my $w = "$tmpd/prop"; mkdir $w;
-    system('cp', '-r', "$pr/_PIPELINE", "$pr/PROP TEST DATA.js", $w) == 0 or die "prop selector: cannot stage a scratch copy\n";
+    # staged in Perl, not with cp: Git's perl run from plain PowerShell has no cp on its PATH, and the old system('cp', ...) died here
+    # (measured 2026-12-08: "Can't exec cp")
+    require File::Copy; require File::Find; require File::Path;
+    File::Find::find({ no_chdir => 1, wanted => sub { my $rel = substr($File::Find::name, length("$pr/")); my $to = "$w/$rel";
+      if (-d $File::Find::name) { File::Path::make_path($to) } else { File::Copy::copy($File::Find::name, $to) or die "prop selector: cannot stage $rel: $!\n" } } }, "$pr/_PIPELINE");
+    File::Copy::copy("$pr_data/PROP TEST DATA.js", "$w/PROP TEST DATA.js") or die "prop selector: cannot stage PROP TEST DATA.js: $!\n";
     in_dir($w, sub { run_perl('build_reference.pl', "$w/_PIPELINE/build_reference.pl", $w, "$repo/_build/specs-data.json", "$canon_dir/ENGINES.csv") });
-    if (same_but_stamps(slurp_bytes("$w/PROP REFERENCE DATA.js"), slurp_bytes("$pr/PROP REFERENCE DATA.js"))) { printf "  %-28s unchanged\n", 'prop selector' }
-    else { put_atomic("$pr/PROP REFERENCE DATA.js", slurp_bytes("$w/PROP REFERENCE DATA.js"), 'PROP REFERENCE DATA.js'); push @done, 'prop selector data rebuilt' }
-  } else { push @owed, 'prop selector: not reachable from here' }
+    if (-f "$pr_data/PROP REFERENCE DATA.js" && same_but_stamps(slurp_bytes("$w/PROP REFERENCE DATA.js"), slurp_bytes("$pr_data/PROP REFERENCE DATA.js"))) { printf "  %-28s unchanged\n", 'prop selector' }
+    else { put_atomic("$pr_data/PROP REFERENCE DATA.js", slurp_bytes("$w/PROP REFERENCE DATA.js"), 'PROP REFERENCE DATA.js' . ($pr_hub ? ' (Build Hub)' : '')); push @done, 'prop selector data rebuilt' . ($pr_hub ? ' (Build Hub)' : '') }
+  } else { push @owed, "prop selector: not reachable from here ($pr/_PIPELINE, $pr_data/PROP TEST DATA.js)" }
+
+  # The one line a machine that is not the Hub's prints for the tools it may not write (Tyler's Mac, STEPHEN-11).
+  push @owed, 'Build Hub tools not rebuilt here - only the P3 writes into the Build Hub (' . $hub_why . '): ' . join('; ', @hub_owed)
+    . '. Run the canon command on the P3 with the same workbook; it rebuilds them from the current mirrors and changes nothing else' if @hub_owed;
 
   # g. the "Boat facts" view in CANON.html (owned by the "CANON - one viewer" session; agreed 2026-10-14).
   #    Every real run; a failure is loud but does not fail the canon run - the canon is already written and proved.
