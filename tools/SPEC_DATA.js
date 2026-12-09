@@ -24,7 +24,7 @@ const WB_SPECS = {
     "20": {"beam":"93 in.","bottomGauge":".125 in.","bottomWidth":"72 in.","centerBottomGauge":".250 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","lengthOverall":"20 ft. 10 in.","maxJetHP":"250 hp","maxPropHP":"115 hp","sideGauge":".125 in.","sideHeight":"27 in.","weight":"1,160 lbs."}
   },
   "xl": {
-    "20": {"beam":"99 in.","bottomGauge":".160 in.","bottomWidth":"80 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"52 gal.","lengthOverall":"20 ft. 9 in.","maxJetHP":"250 hp","maxPropHP":"150 hp","maxTillerHP":"250 hp","sideGauge":".125 in.","sideHeight":"29.5 in.","weightOpen":"1,250 lbs.","weightWindshield":"1,350 lbs."}
+    "20": {"beam":"99 in.","bottomGauge":".160 in.","bottomWidth":"80 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"52 gal.","lengthOverall":"20 ft. 9 in.","maxJetHP":"250 hp","maxPropHP":"150 hp","maxTillerHP":"250 hp","sideGauge":".125 in.","sideHeight":"29.5 in.","weightOpen":"1,250 lbs."}
   },
   "rogue": {
     "16": {"beam":"85 in.","bottomGauge":".500 in.","bottomWidth":"60 in.","deadrise":"9\u00b0","fuelTank":"Optional (15 gal.)","lengthOverall":"17 ft. 11 in.","maxJetHP":"115 hp","maxPropHP":"60 hp","sideGauge":".500 in.","sideHeight":"28 in.","transomGauge":"1 in."},
