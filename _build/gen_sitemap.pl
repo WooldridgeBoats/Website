@@ -53,6 +53,7 @@ my @SKIP = (
   [ qr{^our-history/},              'old address of Our History (moved to /about-history/ 2026-10-28, launch day; Tyler had already sent the old link out) — noindex redirect stub; keep it' ],
   [ qr{^login/},                   'redirect stub for the retired WordPress /login/ URL — noindex, forwards to /dealer-resources/' ],
   [ qr{^custom-agency-builds/},   'old address of Agency & Work Boats (moved to /agency-work-boats/ 2026-10-05) — noindex redirect stub; the live WordPress page lives here until cutover' ],
+  [ qr{^hub-mic/},                 q{staff microphone helper the Build Hub opens in a pop-up (2026-12-09): noindex, linked from nowhere, never listed. Rules and check: _build/hub_mic_check.pl} ],
   [ qr{^river-ripper/},            'River Ripper game, unlisted while it is being play-tested (Tyler 2026-10-26): robots.txt disallows it and the page carries noindex, so listing it here made Search Console flag it (2026-11-19). Remove this line when the game goes public, together with the robots.txt rule and the noindex tag' ],
   [ qr{^_build/},                  'build scripts' ],
   [ qr{^PHOTO PATHWAYS/},          'working files' ],

@@ -95,3 +95,15 @@ index.html and in-the-shop/index.html and the rows between them were left exactl
 were for Tyler's process to own. The script stays in the repo (header says RETIRED) so
 pieces of it can be reused. Dossier and restore steps:
 WB FILES\5 - IT AND SYSTEMS\RETIRED TOOLS\RETIRED 2026-10-20 - IN THE SHOP SYNC\README.md
+
+  perl _build/hub_mic_check.pl            -- the check for hub-mic/ (2026-12-09); exit 1 = do not commit
+  perl _build/hub_mic_check.pl --write    after ANY edit to that page's script, then the plain check
+hub-mic/index.html is a staff helper, not a public page: the Build Hub opens it in a small
+pop-up, it listens through the browser's own speech recognition, and it hands the words back
+to the Hub tab that opened it. It is held to rules no other page here has: no analytics, no
+pixel, nothing loaded from anywhere, nothing stored, noindex, in no sitemap, linked from
+nowhere. gen_sitemap.pl and gen_canonicals.pl skip it by name; it carries no header or footer
+partial, so inject_partials.pl, add_ga4.pl and add_meta_pixel.pl never touch it. Its
+Content-Security-Policy allows exactly one script, named by its hash, so a tag added later
+cannot run there - and so one changed character in the script, without --write, leaves the
+page showing only "Open this from the Build Hub". Never add it to a menu, a list or a link.
