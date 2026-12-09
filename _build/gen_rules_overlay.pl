@@ -32,6 +32,7 @@ my %APPROVED = map { $_ => 1 } qw(
   CANON-2026-10-28-A
   CANON-2026-10-28-C
   CANON-2026-12-02-A
+  CANON-2026-12-09-A
 );
 # ───────────────────────────────────────────────────────
 
@@ -482,6 +483,37 @@ my %tillerConsoleOnly;
   die "CANON-2026-12-02-A: tiller console-only set drifted\n  got  $got\n  want $want\n" unless $got eq $want;
 }
 
+# ── CANON-2026-12-09-A: one console windshield at a time (Stephen, 2026-12-09, "Yes, all 15"). A website build sheet for a
+#    20' Alaskan LT Center Console (2026-12-08) carried BOTH "Windshield on console (welded)" and "Foldable windshield on
+#    console with welded hinges". On every model that sells both, ticking one greys the other ("NOT WITH ..."); both stay
+#    on offer. A pairwise `excludes` entry, the same mechanism as one fuel tank at a time. Derived by NAME and ASSERTED.
+my %wsExcl;
+{
+  for my $m (@$models) {
+    my (@welded, @fold);
+    for my $c (@{$m->{cats}}) { for my $it (@{$c->{items}}) {
+      push @welded, $it->{id} if $it->{nm} =~ /^Windshield on console\b/i;
+      push @fold,   $it->{id} if $it->{nm} =~ /^Foldable windshield on console\b/i;
+    } }
+    next unless @welded || @fold;
+    die "CANON-2026-12-09-A: $m->{id} has " . scalar(@welded) . " welded and " . scalar(@fold) . " foldable console windshields, expected one of each\n"
+      unless @welded == 1 && @fold == 1;
+    $wsExcl{ $welded[0] } = [ $fold[0] ];   # one direction is enough, the page makes it two-way
+  }
+  my $got  = join(' ', sort map { "$_>$wsExcl{$_}[0]" } keys %wsExcl);
+  my $want = join(' ', sort qw(
+    lt_fabricatio_4_30>lt_fabricatio_4_31 ak_fabricatio_4_33>ak_fabricatio_4_34 xlt_fabricatio_4_29>xlt_fabricatio_4_30
+    xl_fabricatio_4_32>xl_fabricatio_4_33 skagit_fabricatio_4_33>skagit_fabricatio_4_34 sport_fabricatio_4_35>sport_fabricatio_4_36
+    ssd_fabricatio_4_33>ssd_fabricatio_4_34 xlib_fabricatio_5_33>xlib_fabricatio_5_34 skagitib_fabricatio_5_33>skagitib_fabricatio_5_34
+    sportster_fabricatio_5_33>sportster_fabricatio_5_34 sportib_fabricatio_5_33>sportib_fabricatio_5_34 ssdib_fabricatio_5_33>ssdib_fabricatio_5_34
+    skagitx_fabricatio_5_33>skagitx_fabricatio_5_34 so_fabricatio_4_32>so_fabricatio_4_33 sso_fabricatio_4_31>sso_fabricatio_4_32));
+  die "CANON-2026-12-09-A: console windshield pairs drifted\n  got  $got\n  want $want\n" unless $got eq $want;
+  # the merge below keeps ONE excludes list per key, so a key shared with another block would silently drop that block's entry
+  for my $k (sort keys %wsExcl) {
+    die "CANON-2026-12-09-A: $k already carries an excludes entry from another block\n" if exists $exclBoth{$k} || exists $fuelExcl{$k};
+  }
+}
+
 # ── blocks, each keyed to its question ──
 my @BLOCKS = (
   { q => 'AUD-TYPO-01', t => 'de-double "helm-seat seat" -> "helm-seat" (the clean spelling the other price sheets use for the same product)',
@@ -542,6 +574,8 @@ my @BLOCKS = (
     live => { publicHide => \@rescueHide } },
   { q => 'CANON-2026-12-02-A', t => q{Console-only options on every Open Tiller hull: center console door, recessed dash cup holder, quick hydraulic steering (and with tilt), tilt cable steering, left-hand stick steer, leaning post, upholstered Airwave helm seats and their swivel/slide (Stephen with Grant, 2026-12-02, tiller build spec 4a); Mercmonitor and Zipwake stay allowed, canvas and hard tops untouched; canon rows untouched},
     live => { styleTags => \%tillerConsoleOnly } },
+  { q => 'CANON-2026-12-09-A', t => q{One console windshield at a time on the 15 models that sell both: "Windshield on console (welded)" and "Foldable windshield on console with welded hinges" exclude each other (Stephen, 2026-12-09, after a 20' LT Center Console build sheet carried both); pairwise excludes; prices and canon rows untouched},
+    live => { excludes => \%wsExcl } },
 );
 
 # ── merge approved blocks into the live keys ──
