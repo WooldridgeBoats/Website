@@ -130,7 +130,7 @@
         {"label": "Bottom Gauge", "values": [".500 in.", ".500 in.", ".625 in."]},
         {"label": "Side Gauge", "values": [".500 in.", ".500 in.", ".500 in."]},
         {"label": "Deadrise", "values": ["9°", "9°", "9°"]},
-        {"label": "Fuel Tank", "values": ["14 gal.", "14 gal.", "26 gal."]}
+        {"label": "Fuel Tank", "values": ["15 gal.", "15 gal.", "26 gal."]}
       ]},
       {"name": "Power Ratings", "rows": [
         {"label": "Max Jet HP", "values": ["115 hp", "200 hp", "250 hp"]},
