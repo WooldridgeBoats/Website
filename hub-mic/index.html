@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<!-- HUB MIC: a staff helper, not a public page. The Build Hub (an internal tool) opens this
+     page in a small pop-up. It listens through the browser's own speech recognition and hands
+     the words back to the Hub tab that opened it. Opened any other way it does nothing.
+
+     RULES FOR THIS FILE (read before editing):
+     - noindex, not in the sitemap, linked from nowhere, no header or footer partial, no
+       canonical. _build/gen_sitemap.pl and _build/gen_canonicals.pl skip it by name.
+     - No analytics, pixels, chat widgets, fonts or scripts, from this site or any other.
+       Nothing is stored and nothing is sent, except the messages to the Hub tab. The
+       Content-Security-Policy below enforces that, and it names the ONE script allowed to
+       run by its hash. After ANY change to the script, run
+           perl _build/hub_mic_check.pl --write
+       or the page stops working (it then only shows "Open this from the Build Hub").
+       A plain  perl _build/hub_mic_check.pl  is the check: run it before every commit.
+     - The words on screen are the speaker's own: shown with textContent, never as HTML. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fF3ANLnnM+mWuiEucsHD+potvILX71hi3hruEay3wyI='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Build Hub microphone - Wooldridge Boats</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%231b75bb'/%3E%3Cpath fill='%23fff' transform='translate(4.8 4.8) scale(.6)' d='M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#F2F2F2; --card:#ffffff; --blue:#1b75bb; --blue-dark:#135a92;
+  --ink:#23282d; --body:#2f353a; --muted:#4d5359; --line:#dcdfe2;
+  --shadow:0 1px 2px rgba(20,30,40,.06), 0 6px 22px rgba(20,30,40,.08);
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+html,body{ height:100%; }
+body{
+  background:var(--bg); color:var(--body);
+  font-family:"Inter", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+[hidden]{ display:none !important; }
+body > a[aria-hidden="true"]{ display:none !important; }
+.wrap{ min-height:100%; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px; }
+h1{
+  font-family:"Rockwell", Georgia, Palatino, "Palatino Linotype", "Times New Roman", Times, serif;
+  color:var(--blue); font-size:16px; font-weight:700; line-height:1.15;
+  letter-spacing:.05em; text-transform:uppercase;
+}
+.row{ display:flex; align-items:center; gap:16px; }
+.mic{
+  flex:0 0 auto; position:relative; width:76px; height:76px; border:0; border-radius:50%;
+  background:var(--blue); color:#fff; cursor:pointer; box-shadow:var(--shadow);
+  display:flex; align-items:center; justify-content:center; transition:background .15s;
+}
+.mic:hover{ background:var(--blue-dark); }
+.mic:focus-visible{ outline:3px solid rgba(27,117,187,.4); outline-offset:3px; }
+.mic svg{ width:34px; height:34px; fill:currentColor; }
+.mic[disabled]{ cursor:default; }
+.mic[disabled]:hover{ background:var(--blue); }
+.is-refused .mic,.is-nosupport .mic{ background:#9aa1a7; box-shadow:none; }
+.is-refused .mic:hover,.is-nosupport .mic:hover{ background:#9aa1a7; }
+.is-listening .mic::after{
+  content:""; position:absolute; top:-6px; right:-6px; bottom:-6px; left:-6px; border-radius:50%;
+  border:3px solid var(--blue); animation:wbmic-pulse 1.4s ease-out infinite;
+}
+@keyframes wbmic-pulse{ 0%{ transform:scale(.92); opacity:.65; } 100%{ transform:scale(1.2); opacity:0; } }
+@media (prefers-reduced-motion:reduce){ .is-listening .mic::after{ animation:none; opacity:.5; } }
+.status{ font-size:17px; font-weight:500; color:var(--ink); line-height:1.25; }
+.sub{ font-size:13px; color:var(--muted); margin-top:3px; }
+.words{
+  background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow);
+  padding:10px 12px; min-height:54px; font-size:17px; line-height:1.35; color:var(--ink);
+  overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.words:empty::before{ content:"Your words show up here."; color:#8a9096; }
+.help{
+  background:var(--card); border:1px solid var(--line); border-left:3px solid var(--blue);
+  border-radius:8px; padding:8px 11px; font-size:13px; color:var(--body);
+}
+.foot{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:auto; min-height:34px; }
+.tip{ font-size:12.5px; color:var(--muted); }
+.btn{
+  margin-left:auto; font:inherit; font-size:14px; font-weight:500; color:#fff; cursor:pointer;
+  background:var(--blue); border:1px solid var(--blue); border-radius:8px; padding:6px 20px;
+}
+.btn:hover{ background:var(--blue-dark); border-color:var(--blue-dark); }
+.btn:focus-visible{ outline:3px solid rgba(27,117,187,.4); outline-offset:2px; }
+</style>
+</head>
+<body>
+<main class="wrap is-refused" id="app">
+  <h1>Build Hub microphone</h1>
+  <div class="row">
+    <button class="mic" id="mic" type="button" aria-label="Microphone" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+    </button>
+    <div>
+      <p class="status" id="status" role="status" aria-live="polite">Open this from the Build Hub</p>
+      <p class="sub" id="sub">This page only works when the Build Hub opens it.</p>
+    </div>
+  </div>
+  <div class="words" id="words" hidden></div>
+  <p class="help" id="help" hidden></p>
+  <div class="foot">
+    <p class="tip" id="tip" hidden>Or click in the search bar, press Windows + H, and talk.</p>
+    <button class="btn" id="done" type="button" hidden>Done</button>
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  /* WHO MAY OPEN THIS PAGE. The Build Hub passes its own address as #o=<origin>; the words go
+     back to that address and nowhere else, and only if it is on this list. To tighten the list,
+     edit it here, then run  perl _build/hub_mic_check.pl --write  (see the note in <head>). */
+  var ALLOWED_EXACT = [
+    'http://stephen-11:18991',      /* the Build Hub */
+    'http://localhost:18991',       /* the Hub, opened on the machine that serves it */
+    'http://127.0.0.1:18991',
+    'http://localhost:18990',       /* test copies of the Hub */
+    'http://127.0.0.1:18990',
+    'http://localhost:18995'
+  ];
+  var PRIVATE_NETWORK_PORT = '18991';   /* the Hub reached by its in-building number (10.x, 172.16-31.x, 192.168.x), this port only. '' = off */
+
+  /* ORIGIN-CHECK:BEGIN */
+  function allowedOrigin(o) {
+    if (typeof o !== 'string' || !o || o.length > 64) return '';
+    var u;
+    try { u = new URL(o); } catch (e) { return ''; }
+    if (u.origin !== o) return '';                       /* an origin spelled exactly as the browser spells it: no path, no name@, no odd numbers */
+    if (ALLOWED_EXACT.indexOf(o) !== -1) return o;
+    if (PRIVATE_NETWORK_PORT && u.protocol === 'http:' && u.port === PRIVATE_NETWORK_PORT) {
+      var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(u.hostname);
+      if (m) {
+        var a = +m[1], b = +m[2], c = +m[3], d = +m[4];
+        if (a < 256 && b < 256 && c < 256 && d < 256 &&
+            (a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31))) return o;
+      }
+    }
+    return '';
+  }
+  /* ORIGIN-CHECK:END */
+
+  /* Every sentence the page shows. The e... ones are also what an 'error' message carries. */
+  var T = {
+    start1: 'Getting the microphone ready',
+    start2: 'If the browser asks, choose Allow.',
+    listen1: 'Listening',
+    listen2: 'Say what you are looking for.',
+    done1: 'Got it',
+    done2: 'Sending it to the Build Hub.',
+    done3: 'You can close this window.',
+    again: 'Press the microphone to try again.',
+    eBlocked: 'The microphone is blocked for this page.',
+    eBlockedHelp: 'To allow it: click the icon at the left end of the address bar at the top of this window, switch Microphone on, then press the microphone button here.',
+    eNoSupport: 'This browser cannot listen on this page.',
+    eNoSupportHelp: 'Google Chrome can. Open the Build Hub in Chrome and try again.',
+    eNoMic: 'No microphone was found on this computer.',
+    eNoSpeech: 'I did not hear anything.',
+    eNetwork: 'The speech service could not be reached.',
+    eOther: 'Listening stopped before any words came through.'
+  };
+
+  var origin = '', hub = null;
+  try {
+    origin = allowedOrigin(new URLSearchParams(location.hash.slice(1)).get('o') || '');
+    hub = (window.top === window.self && window.opener) || null;
+  } catch (e) { origin = ''; hub = null; }
+  if (!origin || !hub) return;    /* not opened by the Build Hub: the page already says so. Do nothing. */
+
+  var el = function (id) { return document.getElementById(id); };
+  var app = el('app'), micBtn = el('mic'), statusEl = el('status'), subEl = el('sub'),
+      wordsEl = el('words'), helpEl = el('help'), tipEl = el('tip'), doneBtn = el('done');
+
+  /* The ONLY thing this page sends, and only to the tab that opened it, at the checked address. */
+  function post(type, text, error) {
+    try { hub.postMessage({ wbmic: 1, type: type, text: text || '', error: error || '' }, origin); } catch (e) {}
+  }
+
+  function view(cls, status, sub, o) {
+    o = o || {};
+    app.className = 'wrap ' + cls;
+    statusEl.textContent = status;
+    subEl.textContent = sub || ''; subEl.hidden = !sub;
+    wordsEl.hidden = !o.words;
+    helpEl.textContent = o.help || ''; helpEl.hidden = !o.help;
+    tipEl.hidden = !o.tip;
+    doneBtn.hidden = !o.done;
+    micBtn.disabled = !o.mic;
+    micBtn.setAttribute('aria-label', o.mic ? 'Start listening' : 'Microphone');
+  }
+
+  var Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null, session = 0, listening = false, finished = false, closedSent = false, endNow = null;
+
+  function fail(reason, help, noRetry) {
+    listening = false;
+    view(noRetry ? 'is-nosupport' : 'is-error', reason, noRetry ? '' : T.again, { help: help, tip: true, mic: !noRetry });
+    post('error', '', reason);
+  }
+
+  function finish(text) {
+    finished = true;
+    view('is-done', T.done1, T.done2, { words: true });
+    wordsEl.textContent = text;
+    post('final', text, '');
+    setTimeout(function () { sayClosed(); try { window.close(); } catch (e) {} }, 700);
+    setTimeout(function () { subEl.textContent = T.done3; }, 2500);
+  }
+
+  /* 'closed' goes out once: just before this page closes its own window, or as the window is
+     closed by hand. Measured 2026-12-09 (Chromium 158): a message posted from beforeunload still
+     reaches a Hub tab on another site; one posted from pagehide or unload does not. pagehide stays
+     as a second chance for browsers that differ. */
+  function sayClosed() {
+    if (closedSent) return;
+    closedSent = true;
+    session++;                         /* silence anything the recognizer still says */
+    try { if (rec) rec.abort(); } catch (e) {}
+    post('closed', '', '');
+  }
+
+  function start() {
+    if (listening || finished) return;
+    if (!Recognizer) { fail(T.eNoSupport, T.eNoSupportHelp, true); return; }
+    var my = ++session, heard = '', sent = null, err = '', ended = false;
+
+    function end() {
+      if (ended || my !== session) return;
+      ended = true; listening = false; endNow = null;
+      if (heard) { finish(heard); return; }
+      if (err === 'not-allowed' || err === 'service-not-allowed') fail(T.eBlocked, T.eBlockedHelp);
+      else if (err === 'audio-capture') fail(T.eNoMic, '');
+      else if (err === 'network') fail(T.eNetwork, '');
+      else if (err === 'no-speech' || !err) fail(T.eNoSpeech, '');
+      else fail(T.eOther, '');
+    }
+
+    try {
+      rec = new Recognizer();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;          /* one utterance */
+      rec.maxAlternatives = 1;
+      rec.onstart = function () {
+        if (my !== session || ended) return;
+        view('is-listening', T.listen1, T.listen2, { words: true, done: true });
+      };
+      rec.onresult = function (e) {
+        if (my !== session || ended) return;
+        var t = '', settled = true, i;
+        for (i = 0; i < e.results.length; i++) {
+          t += e.results[i][0].transcript;
+          if (!e.results[i].isFinal) settled = false;
+        }
+        t = t.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+        heard = t;
+        wordsEl.textContent = t;       /* text, never HTML */
+        if (!settled && t !== sent) { sent = t; post('interim', t, ''); }
+      };
+      rec.onerror = function (e) {
+        if (my !== session || ended) return;
+        err = String((e && e.error) || 'error');
+        setTimeout(end, 1200);         /* in case this browser never sends "end" after an error */
+      };
+      rec.onend = end;
+      endNow = end;
+      listening = true;
+      wordsEl.textContent = '';
+      view('is-starting', T.start1, T.start2, { words: true });
+      rec.start();
+    } catch (e) {
+      ended = true; listening = false; endNow = null;
+      fail(T.eOther, '');
+    }
+  }
+
+  micBtn.addEventListener('click', function () { start(); });
+
+  doneBtn.addEventListener('click', function () {
+    if (!listening || !rec) return;
+    doneBtn.hidden = true;
+    var e = endNow;
+    try { rec.stop(); } catch (x) {}
+    setTimeout(function () { if (e) e(); }, 2000);   /* if the browser never answers the stop */
+  });
+
+  window.addEventListener('beforeunload', sayClosed);
+  window.addEventListener('pagehide', sayClosed);
+
+  /* The Hub asked again while this window was still open. A different address after #o= starts
+     the page over. The same address reloads nothing (measured: the browser only reports a
+     same-page move to the address it is already at), so the page listens again if it was waiting. */
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', function (e) {
+      if (e && e.destination && e.destination.sameDocument && e.destination.url === location.href) start();
+    });
+  }
+
+  post('ready', '', '');
+  start();
+})();
+</script>
+</body>
+</html>

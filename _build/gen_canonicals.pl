@@ -44,6 +44,7 @@ my @SKIP = (
   [ qr{^footer\.html$},   'partial, has no <head> of its own' ],
   [ qr{^404\.html$},      'error page — noindex, must not claim a canonical URL' ],
   [ qr{^forms/},          'handlers and the defended submissions dir' ],
+  [ qr{^hub-mic/},        q{staff microphone helper the Build Hub opens in a pop-up (2026-12-09): noindex, must not claim a canonical URL. Rules and check: _build/hub_mic_check.pl} ],
   [ qr{^tools/},          'internal/dealer tools, not indexable content' ],
   [ qr{^_build/},         'build scripts' ],
   [ qr{^PHOTO PATHWAYS/}, 'working files' ],
