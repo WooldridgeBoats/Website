@@ -81,7 +81,7 @@
       ]},
       {"name": "Weight by Configuration", "rows": [
         {"label": "Weight", "badges": [
-          [["Open", "1,250 lbs."]]
+          [["Open", "1,150 lbs."], ["Windshield", "1,350 lbs."]]
         ]}
       ]},
       {"name": "Power Ratings", "rows": [
