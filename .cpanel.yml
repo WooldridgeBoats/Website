@@ -65,3 +65,9 @@ deployment:
     - /bin/rm -rf $DEPLOYPATH/custom-agency-builds/skagit-inboard-fish-and-wildlife
     - /bin/rm -rf $DEPLOYPATH/custom-agency-builds/skagit-yacht-tender
     - /bin/rm -rf $DEPLOYPATH/custom-agency-builds/sso-landing-craft
+    # --- keep the build folder off the public site (Stephen's ruling 2026-12-11: "Yes, block it") ---
+    # _build/ holds the build scripts, their data and the team's notes; no page loads anything from
+    # it (checked 2026-12-11). `cp -R *` above copies it up on every deploy, so it is deleted again
+    # here, after the copy step; until this line runs, _build/.htaccess ("Require all denied") answers
+    # 403. rm -rf on the whole folder is safe, like lp/: nothing on the site lives in _build/.
+    - /bin/rm -rf $DEPLOYPATH/_build

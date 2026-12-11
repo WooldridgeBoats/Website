@@ -1,0 +1,11 @@
+# _build/ is not part of the public site: it holds the build scripts, their data files and the team's
+# notes. Stephen's ruling 2026-12-11: "Yes, block it". No page, script or form handler loads anything
+# from here (checked 2026-12-11).
+#
+# This file turns every request for it into a 403 the moment the deploy copies it up - the same
+# mechanism as forms/_submissions/.htaccess, proven on this host 2026-10-29. .cpanel.yml then deletes
+# the whole folder from public_html after the copy step, so on the live site this file matters only
+# while a deploy runs, and as the fallback if that delete step is ever taken out.
+#
+# Nothing on this computer reads it: the local preview (serve.pl) and every generator ignore it.
+Require all denied
