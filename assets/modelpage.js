@@ -83,7 +83,13 @@
       return pdfjsLib.getDocument(href).promise.then(function (doc) {
         if (token !== openToken) return;
         pdfStage.innerHTML = '';
+        /* fit-to-screen: lift the 900px CSS cap and size the page to the window.
+           One-page PDFs (brochures) fit BOTH width and height so the whole sheet is
+           visible and as big as the screen allows; multi-page PDFs fit width and scroll. */
+        pdfStage.style.maxWidth = 'none';
+        var stageEl = pdfStage.parentNode;
         var stageWidth = pdfStage.clientWidth;
+        var stageHeight = stageEl.clientHeight - 34;
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         function renderPage(n) {
@@ -91,7 +97,11 @@
           return doc.getPage(n).then(function (page) {
             if (token !== openToken) return;
             var base = page.getViewport({ scale: 1 });
-            var scale = Math.max(0.5, stageWidth / base.width);
+            var landscape = base.width > base.height;
+            /* portrait sheets keep the old 900px readable width; landscape one-pagers (brochures) fill the window */
+            var scale = Math.min(stageWidth, landscape ? stageWidth : 900) / base.width;
+            if (doc.numPages === 1 && landscape && stageHeight > 200) scale = Math.min(scale, stageHeight / base.height);
+            scale = Math.max(0.3, scale);
             var viewport = page.getViewport({ scale: scale * dpr });
             var canvas = document.createElement('canvas');
             canvas.className = 'wbpdfpage';
@@ -128,8 +138,17 @@
     }
     pdf.classList.add('on');
     lockScroll(true);
+    curHref = href;
     renderPdf(href);
   }
+
+  /* re-fit when the window is resized or goes full screen */
+  var curHref = '', rzTimer;
+  window.addEventListener('resize', function () {
+    if (!pdf || !pdf.classList.contains('on')) return;
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(function () { renderPdf(curHref); }, 250);
+  });
 
   function closePdf() {
     if (!pdf || !pdf.classList.contains('on')) return;
