@@ -22,7 +22,7 @@
              "The engine is not running, but it is not seized, so it needs some attention. The trailer brakes were done in the last three years, and a new actuator was installed this year.",
              "Viewings by appointment. Call is the best way to reach me."],
      "url":""},
-    {"slug":"1990-wooldridge-17-alaskan", "sold":false,
+    {"slug":"1990-wooldridge-17-alaskan", "sold":true,
      "yr":1990, "len":17, "model":"Alaskan", "drive":"Outboard Jet",
      "eng":"Johnson 90 jet + kicker + electric motor", "hours":"", "trailer":"Included",
      "price":"$15,000", "loc":"Montesano, Washington",
