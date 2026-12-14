@@ -33,6 +33,8 @@ my %APPROVED = map { $_ => 1 } qw(
   CANON-2026-10-28-C
   CANON-2026-12-02-A
   CANON-2026-12-09-A
+  CANON-2026-12-14-A
+  CANON-2026-12-14-B
 );
 # ───────────────────────────────────────────────────────
 
@@ -514,6 +516,66 @@ my %wsExcl;
   }
 }
 
+# ── CANON-2026-12-14-A / -B: the inboards' two plastic bottoms (Stephen, 2026-12-14, raised by Danny: a Build Hub quote for a
+#    21' Scout Widebody showed both "Plastic Bottom" options with no "UHMW" wording and with both selected). Canon's OPTIONS
+#    tab carries the new wording (38 rows, 16 option ids); this makes the configurator follow it. No price moves, no row is
+#    added or removed, the category heading "Plastic Bottom" stays.
+#    A. One plastic bottom at a time on the 8 models that sell the pair: the 28-inch center plate and the full-width bottom
+#       exclude each other ("NOT WITH ..."); both stay on offer. A pairwise `excludes` entry, the same mechanism as one
+#       console windshield at a time.
+#    B. The two options are renamed "UHMW plastic bottom - ..." (en dash): the old wording goes after the dash, "Full
+#       width" / "Full Width" in lower case, the Skagit-X's own " - 21' model" suffix kept.
+#       QUICKBOOKS DOES NOT FOLLOW THIS RENAME (his ruling, the opposite of the 2026-10-10 heater): canon's
+#       qb_item_full_path cells keep ^OPTIONS:^PLASTIC-BTM:^28-WIDE-CTR-PLT-... and ^OPTIONS:^PLASTIC-BTM:^FULL-WIDTH-...,
+#       and no code is ever re-derived from the new wording.
+#    The new names are BUILT from the catalogue's own names, so the inch mark (U+201D) and the apostrophe (U+2019) are the
+#    catalogue's characters; only the en dash (U+2013) is written here, as an escape. Derived by NAME inside the "Plastic
+#    Bottom" category and ASSERTED: ids, pairs and every final name.
+my (%pbExcl, %pbRename);
+{
+  my $PRE = "UHMW plastic bottom \x{2013} ";
+  for my $m (@$models) {
+    my (@plate, @full);
+    for my $c (@{$m->{cats}}) { next unless $c->{name} eq 'Plastic Bottom';
+      for my $it (@{$c->{items}}) {
+        if    ($it->{nm} =~ /^28\x{201D} wide center plate and wrap-around jet intake/) { push @plate, $it->{id}; $pbRename{ $it->{id} } = $PRE . $it->{nm} }
+        elsif ($it->{nm} =~ /^Full [Ww]idth(.*)$/s)                                     { push @full,  $it->{id}; $pbRename{ $it->{id} } = $PRE . 'full width' . $1 }
+        else  { die "CANON-2026-12-14: $m->{id} has an unexpected Plastic Bottom option [$it->{id}]\n" }
+      } }
+    next unless @plate || @full;
+    die "CANON-2026-12-14-A: $m->{id} has " . scalar(@plate) . " center-plate and " . scalar(@full) . " full-width plastic bottoms, expected one of each\n"
+      unless @plate == 1 && @full == 1;
+    $pbExcl{ $plate[0] } = [ $full[0] ];   # one direction is enough, the page makes it two-way
+  }
+  my $got  = join(' ', sort map { "$_>$pbExcl{$_}[0]" } keys %pbExcl);
+  my $want = join(' ', sort qw(
+    xlib_plasticbot_2_8>xlib_plasticbot_2_9 scout_plasticbot_2_11>scout_plasticbot_2_12 scoutwb_plasticbot_2_10>scoutwb_plasticbot_2_11
+    skagitib_plasticbot_2_8>skagitib_plasticbot_2_9 sportster_plasticbot_2_8>sportster_plasticbot_2_9 sportib_plasticbot_2_8>sportib_plasticbot_2_9
+    ssdib_plasticbot_2_8>ssdib_plasticbot_2_9 skagitx_plasticbot_2_8>skagitx_plasticbot_2_9));
+  die "CANON-2026-12-14-A: plastic bottom pairs drifted\n  got  $got\n  want $want\n" unless $got eq $want;
+  # the merge below keeps ONE excludes list per key, so a key shared with another block would silently drop that block's entry
+  for my $k (sort keys %pbExcl) {
+    die "CANON-2026-12-14-A: $k already carries an excludes entry from another block\n"
+      if exists $exclBoth{$k} || exists $fuelExcl{$k} || exists $wsExcl{$k};
+  }
+  # every final name, spelled out with escapes (U+201D inch mark, U+2013 en dash, U+2019 apostrophe)
+  my $PLATE = "UHMW plastic bottom \x{2013} 28\x{201D} wide center plate and wrap-around jet intake";
+  my $FULL  = "UHMW plastic bottom \x{2013} full width";
+  my $SFX   = " \x{2013} 21\x{2019} model";
+  die "CANON-2026-12-14-B: expected 16 renamed plastic bottom options, got " . scalar(keys %pbRename) . "\n" unless keys %pbRename == 16;
+  for my $plate (sort keys %pbExcl) {
+    my $full = $pbExcl{$plate}[0];
+    my $sfx  = $plate =~ /^skagitx_/ ? $SFX : '';
+    die "CANON-2026-12-14-B: $plate would be renamed to an unexpected name\n" unless $pbRename{$plate} eq $PLATE . $sfx;
+    die "CANON-2026-12-14-B: $full would be renamed to an unexpected name\n"  unless $pbRename{$full}  eq $FULL  . $sfx;
+  }
+  # one renameItems entry per id: a rename from another block on the same id would be silently replaced in the merge
+  for my $k (sort keys %pbRename) {
+    die "CANON-2026-12-14-B: $k already carries a rename from another block\n"
+      if exists $renames{$k} || exists $renames36{$k} || exists $heaterRename{$k};
+  }
+}
+
 # ── blocks, each keyed to its question ──
 my @BLOCKS = (
   { q => 'AUD-TYPO-01', t => 'de-double "helm-seat seat" -> "helm-seat" (the clean spelling the other price sheets use for the same product)',
@@ -576,6 +638,10 @@ my @BLOCKS = (
     live => { styleTags => \%tillerConsoleOnly } },
   { q => 'CANON-2026-12-09-A', t => q{One console windshield at a time on the 15 models that sell both: "Windshield on console (welded)" and "Foldable windshield on console with welded hinges" exclude each other (Stephen, 2026-12-09, after a 20' LT Center Console build sheet carried both); pairwise excludes; prices and canon rows untouched},
     live => { excludes => \%wsExcl } },
+  { q => 'CANON-2026-12-14-A', t => q{One plastic bottom at a time on the 8 inboard-jet models that sell the pair: the 28-inch center plate and the full-width bottom exclude each other (Stephen, 2026-12-14, raised by Danny after a 21' Scout Widebody quote carried both); pairwise excludes; prices and canon rows untouched},
+    live => { excludes => \%pbExcl } },
+  { q => 'CANON-2026-12-14-B', t => q{The two Plastic Bottom options read "UHMW plastic bottom - 28-inch wide center plate and wrap-around jet intake" and "UHMW plastic bottom - full width" on those 8 models, the Skagit-X keeping its 21-foot-model suffix (Stephen, 2026-12-14, raised by Danny). Name only; prices unchanged; the QuickBooks codes do NOT follow the name and stay ^OPTIONS:^PLASTIC-BTM:^28-WIDE-CTR-PLT-... / ^FULL-WIDTH-...},
+    live => { renameItems => \%pbRename } },
 );
 
 # ── merge approved blocks into the live keys ──
