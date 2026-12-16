@@ -400,6 +400,12 @@ sub wording_plan {
   return \%P unless defined $pipeline;
   $P{file} = "$pipeline/" . WORDING_FILE;
   my $want = wording_bytes(\@pairs);
+  # Not in canon yet: a workbook with NO wording rows never empties a file that holds wordings (the rows were
+  # written by hand into this file first, 2026-12-16; the workbook gets them through the tab writer). Left as it is.
+  if (!@pairs && !@prob && -f $P{file}) {
+    my $have = eval { JSON::PP->new->utf8->decode(slurp_bytes($P{file}))->{labels} } || {};
+    if (my $n = keys %$have) { $P{not_in_canon} = $n; $P{have} = $have; return \%P }
+  }
   if (-f $P{file}) {
     my $raw = slurp_bytes($P{file});
     $P{bytes_differ} = $raw ne $want ? 1 : 0;
@@ -1123,9 +1129,12 @@ sub verify_pricing {
   }
   if (defined $a{pipeline} && -d $a{pipeline}) {     # 2026-12-16: the price sheets' printed wording for EZ Loader items
     my $W = wording_plan($C, $a{pipeline});
+    if ($W->{not_in_canon}) { $row->('price sheet wording matches canon', 'WARN', "the TRAILERS tab has no PRICE SHEET WORDING rows yet; " . WORDING_FILE . " ($W->{not_in_canon} wordings) is left as it is") }
+    else {
     my @bad = (@{ $W->{problems} }, @{ $W->{diffs} });
     $row->('price sheet wording matches canon', @bad ? 'FAIL' : 'PASS',
       @bad ? scalar(@bad) . ' problem(s): ' . join('; ', @bad) : scalar(@{ $W->{pairs} }) . ' wordings in ' . WORDING_FILE . ' match the PRICE SHEET WORDING rows');
+    }
   }
   # the model pages' "2026 Base Pricing" fold (from-span + per-configuration tables) against the BOATS tab, named per LINEUP (2026-11-03)
   if ($a{tabs}{LINEUP}) {

@@ -286,6 +286,7 @@ if ($mode eq 'xlsx') {
     if $price_changes && !$dry && !(defined $by && length $by && defined $with && length $with);
   my $twins = grep { $_->{loc}{copy_of} } @$price_list;
   if (!defined $WORDING->{file}) { printf "  %-28s %d row(s); PRICE SHEETS/_PIPELINE not reachable - not compared\n", 'price sheet wording', scalar @{ $WORDING->{pairs} } }
+  elsif ($WORDING->{not_in_canon}) { printf "  %-28s the TRAILERS tab has no PRICE SHEET WORDING rows yet - %s (%d wordings) is left as it is\n", 'price sheet wording', WBPriceCanon::WORDING_FILE, $WORDING->{not_in_canon} }
   elsif ($WORDING->{labels_differ}) { printf "  %-28s %d difference(s) from %s - %s rewrites it and rebuilds the branded sheets:\n", 'price sheet wording', scalar @{ $WORDING->{diffs} }, WBPriceCanon::WORDING_FILE, ($dry ? 'a real run' : 'this run'); print "    $_\n" for @{ $WORDING->{diffs} } }
   else { printf "  %-28s %d wording(s) in step with %s%s\n", 'price sheet wording', scalar @{ $WORDING->{pairs} }, WBPriceCanon::WORDING_FILE, ($WORDING->{bytes_differ} ? ' (its comment or layout will be rewritten; no sheet changes)' : '') }
   printf "  %d price(s) differ from the website%s\n", $price_changes, $twins ? " ($twins of them Center Console twins that follow their windshield row)" : '';
@@ -792,7 +793,8 @@ if ($mode eq 'xlsx' && !$dry) {
   # b2. the price sheets' printed wording for EZ Loader items (_PIPELINE/trailer-addon-labels.json <- PRICE SHEET WORDING rows,
   #     2026-12-16). The file is written whole from canon, in the tab's row order; the sheets are rebuilt only when a wording moved.
   if (defined $WORDING->{file}) {
-    if ($WORDING->{bytes_differ}) {
+    if ($WORDING->{not_in_canon}) { push @owed, "price sheet wording: the TRAILERS tab has no PRICE SHEET WORDING rows yet, so " . WBPriceCanon::WORDING_FILE . " ($WORDING->{not_in_canon} wordings) was left as it is - add the rows to the workbook" }
+    elsif ($WORDING->{bytes_differ}) {
       put_atomic($WORDING->{file}, $WORDING->{want}, WBPriceCanon::WORDING_FILE);
       if ($WORDING->{labels_differ}) { $labels_changed = 1; push @done, scalar(@{ $WORDING->{diffs} }) . ' price sheet wording change(s) into ' . WBPriceCanon::WORDING_FILE . ': ' . join('; ', @{ $WORDING->{diffs} }) }
       else { push @done, WBPriceCanon::WORDING_FILE . ' rewritten from the PRICE SHEET WORDING rows (comment or layout only; the ' . scalar(@{ $WORDING->{pairs} }) . ' wordings were already the same)' }
