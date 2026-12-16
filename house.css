@@ -997,6 +997,12 @@ html.blueprint .tooltab .tool-ico{ color:#e8b64c; }   /* Night Run theme: gold, 
 .igfollow{
   text-align:center; margin-top:16px; font-weight:400; font-size:14px; color:var(--muted);
 }
+.igfollow > span{ white-space:nowrap; }
+@media (max-width:640px){
+  .igfollow .igsep{ display:none; }
+  .igfollow > span{ display:block; white-space:normal; }
+  .igfollow > span + span{ margin-top:4px; }
+}
 
 /* ── photo band / cards (photos page + homepage band) ──────────────────── */
 .photocards{ display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
