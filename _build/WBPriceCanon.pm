@@ -14,7 +14,8 @@ package WBPriceCanon;
 #   BOATS    BASE HULL  model_id | configuration | length_ft     ADD  model_id
 #   ENGINES  model_id | configuration | length_ft | engine
 #   OPTIONS  model_id | item_id | length_ft (blank unless the price is per length)
-#   TRAILERS trailer (TRAILER rows), trailer | item (STD ITEM / OPT ITEM rows)
+#   TRAILERS trailer (TRAILER rows), trailer | item (STD ITEM / OPT ITEM rows); SHOP ADD-ON and
+#            PRICE SHEET WORDING rows are lists, not keyed rows (they never reach the configurator)
 #
 # Stage one ("prices first", Stephen 2026-10-14): the workbook drives every PRICE.
 # Any other difference (a name, a category, a restriction, a missing or extra row)
@@ -38,9 +39,12 @@ our @EXPORT_OK = qw(PRICE_TABS FROM_PAGES jparse jget load_site canon_from_tabs 
                     fold_rows fold_spans render_pricing_fold fold_prices fold_change_text check_pricing_folds
                     package_rows package_plan render_package_fold package_span package_change_text package_split_sources
                     check_package_folds package_legends
-                    SHEET_FAMILIES sheet_stamp sheet_unchanged keep_unchanged_sheets);
+                    SHEET_FAMILIES sheet_stamp sheet_unchanged keep_unchanged_sheets
+                    WORDING_ROW WORDING_FILE wording_plan wording_bytes);
 
 use constant PRICE_TABS => ('BOATS', 'ENGINES', 'OPTIONS', 'TRAILERS', 'PACKAGES', 'CARRY OUT', 'DISCREPANCIES', 'PROVENANCE');
+use constant WORDING_ROW  => 'PRICE SHEET WORDING';
+use constant WORDING_FILE => 'trailer-addon-labels.json';
 
 # ------------------------------------------------------------ numbers ----
 sub is_num { my ($v) = @_; return defined $v && $v =~ /^\s*-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?\s*$/ }
@@ -335,16 +339,84 @@ sub canon_from_tabs {                # { tab => grid } -> { BOATS => {key=>row},
   }
   $put->('ENGINES', "E|$_->{model_id}|$_->{configuration}|$_->{length_ft}|$_->{engine}", $_) for @{ rows_of($tabs->{ENGINES}, 'ENGINES') };
   $put->('OPTIONS', "O|$_->{model_id}|$_->{item_id}|$_->{length_ft}", $_) for @{ rows_of($tabs->{OPTIONS}, 'OPTIONS') };
-  my @addons;
+  my (@addons, @wording);
   for my $r (@{ rows_of($tabs->{TRAILERS}, 'TRAILERS') }) {
     my $t = $r->{row_type};
     if    ($t eq 'TRAILER')      { $put->('TRAILERS', "T|$r->{trailer}", $r) }
     elsif ($t =~ /^STD ITEM/)    { $put->('TRAILERS', "S|$r->{trailer}|$r->{item}", $r) }
     elsif ($t eq 'OPT ITEM')     { $put->('TRAILERS', "P|$r->{trailer}|$r->{item}", $r) }
     elsif ($t =~ /^SHOP ADD-ON/) { push @addons, $r }
+    elsif ($t eq WORDING_ROW)    { push @wording, $r }   # 2026-12-16: printed wording only, never keyed as a priced row
   }
   $C{ADDONS} = \@addons;
+  $C{WORDING} = \@wording;
   return \%C;
+}
+
+# ------------------------------------------------- price sheet wording ----
+# 2026-12-16 (Stephen: "make that change in canon ... canon is where hardcore permenant changes like those go").
+# EZ Loader's trailer item NAMES are shorthand and stay as they are (the configurator, the Sales Order Creator,
+# QuickBooks pairing and customers' filed build sheets key on them). The official price sheets print plain wording
+# instead, on the Trailer Add-Ons row only. The wording lives in the TRAILERS tab as PRICE SHEET WORDING rows
+# (item = the canon item name exactly, description_or_note = the printed wording); the canon command writes
+# PRICE SHEETS/_PIPELINE/trailer-addon-labels.json from them, which WBOfficial.pm and verify_official.pl read.
+use constant WORDING_COMMENT => "Printed wording for EZ Loader items in the official sheets' Trailer Add-Ons block. "
+  . "WRITTEN BY THE CANON COMMAND (gen_from_canon.pl) from the PRICE SHEET WORDING rows of the canon workbook's TRAILERS tab "
+  . "(SQUIRREL HOLE/CANON/WB PRICING CANON.xlsx): item = the canon item NAME exactly, description_or_note = the printed wording. "
+  . "Change the wording in the workbook and run the command - never edit this file by hand; the next run overwrites it. "
+  . "The canon name is NOT changed: the configurator, the Sales Order Creator, QuickBooks matching and filed build sheets all key on it. "
+  . "An item with no entry prints under its canon name. Two items may never share a wording. WBOfficial.pm and verify_official.pl both read this file. "
+  . "The first sixteen wordings are Stephen's, approved 2026-12-16 after Danny and Tyler asked what WELDED CHINE meant "
+  . "(EZ Loader part numbers 400-027450-10, 400-033602-10, 400-027451-10 = chine load guides); "
+  . "the 3x5 carrier, TNG 6' and the three bunk lines only spell out the abbreviations: what the customer gets was not confirmed.";
+
+sub wording_bytes {                  # [[item, wording], ...] -> the file's exact bytes (canon row order, LF, 2-space indent)
+  my ($pairs) = @_;
+  my $q = JSON::PP->new->allow_nonref;
+  my $s = "{\n  \"comment\": " . $q->encode(WORDING_COMMENT) . ",\n  \"labels\": {";
+  $s .= join(',', map { "\n    " . $q->encode($_->[0]) . ': ' . $q->encode($_->[1]) } @$pairs);
+  $s .= (@$pairs ? "\n  }" : '}') . "\n}\n";
+  return Encode::encode('UTF-8', $s);
+}
+
+# wording_plan($C [, $pipeline]) -> { pairs, problems, file, have (labels hash or undef), diffs (text), labels_differ, bytes_differ }
+# problems stop the command before it writes anything: an item that is not the name of a STD ITEM / OPT ITEM row,
+# an empty wording, an item worded twice, two items sharing one wording.
+sub wording_plan {
+  my ($C, $pipeline) = @_;
+  my %items; for my $k (keys %{ $C->{TRAILERS} || {} }) { $items{$1} = 1 if $k =~ /^[SP]\|[^|]*\|(.*)$/s }
+  my (@pairs, @prob, %by_item, %by_word);
+  for my $r (@{ $C->{WORDING} || [] }) {
+    my ($it, $w) = ($r->{item} // '', $r->{description_or_note} // '');
+    s/^\s+|\s+$//g for $it, $w;
+    if (!length $it) { push @prob, "a PRICE SHEET WORDING row has no item name (wording '$w')"; next }
+    if (!$items{$it}) { push @prob, "PRICE SHEET WORDING row for '$it': no STD ITEM or OPT ITEM in the TRAILERS tab has that name - the item column must be the canon item name exactly (check the spelling)"; next }
+    if (!length $w) { push @prob, "PRICE SHEET WORDING row for '$it' has no wording in description_or_note"; next }
+    if ($by_item{$it}) { push @prob, "'$it' has two PRICE SHEET WORDING rows ('$by_item{$it}' and '$w') - keep one"; next }
+    if ($by_word{$w}) { push @prob, "'$it' and '$by_word{$w}' share the wording '$w' - two items may never print the same"; next }
+    $by_item{$it} = $w; $by_word{$w} = $it; push @pairs, [$it, $w];
+  }
+  my %P = (pairs => \@pairs, problems => \@prob, diffs => [], labels_differ => 0, bytes_differ => 0);
+  return \%P unless defined $pipeline;
+  $P{file} = "$pipeline/" . WORDING_FILE;
+  my $want = wording_bytes(\@pairs);
+  if (-f $P{file}) {
+    my $raw = slurp_bytes($P{file});
+    $P{bytes_differ} = $raw ne $want ? 1 : 0;
+    my $have = eval { JSON::PP->new->utf8->decode($raw)->{labels} } || {};
+    $P{have} = $have;
+    for my $p (@pairs) {
+      if (!exists $have->{ $p->[0] }) { push @{ $P{diffs} }, "'$p->[0]' added" }
+      elsif ($have->{ $p->[0] } ne $p->[1]) { push @{ $P{diffs} }, "'$p->[0]' '$have->{ $p->[0] }' -> '$p->[1]'" }
+    }
+    push @{ $P{diffs} }, map { "'$_' removed" } grep { !$by_item{$_} } sort keys %$have;
+  } else {
+    $P{bytes_differ} = 1;
+    push @{ $P{diffs} }, map { "'$_->[0]' added" } @pairs;
+  }
+  $P{labels_differ} = @{ $P{diffs} } ? 1 : 0;
+  $P{want} = $want;
+  return \%P;
 }
 
 # ------------------------------------------------------------ compare ----
@@ -1048,6 +1120,12 @@ sub verify_pricing {
     my @bad = grep { !$c{ $_->{d} } || !numeq($c{ $_->{d} }{item_retail_usd_markup_baked}, $_->{p}) } @$B;
     push @bad, map { { d => $_ } } grep { my $k = $_; !grep { $_->{d} eq $k } @$B } sort keys %c;
     $row->('trailer shop add-ons (price sheets)', @bad ? 'FAIL' : 'PASS', @bad ? 'differ: ' . join(', ', map { $_->{d} } @bad) : scalar(@$B) . ' add-ons match the SHOP ADD-ON rows');
+  }
+  if (defined $a{pipeline} && -d $a{pipeline}) {     # 2026-12-16: the price sheets' printed wording for EZ Loader items
+    my $W = wording_plan($C, $a{pipeline});
+    my @bad = (@{ $W->{problems} }, @{ $W->{diffs} });
+    $row->('price sheet wording matches canon', @bad ? 'FAIL' : 'PASS',
+      @bad ? scalar(@bad) . ' problem(s): ' . join('; ', @bad) : scalar(@{ $W->{pairs} }) . ' wordings in ' . WORDING_FILE . ' match the PRICE SHEET WORDING rows');
   }
   # the model pages' "2026 Base Pricing" fold (from-span + per-configuration tables) against the BOATS tab, named per LINEUP (2026-11-03)
   if ($a{tabs}{LINEUP}) {

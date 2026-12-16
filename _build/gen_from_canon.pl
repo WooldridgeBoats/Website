@@ -77,7 +77,9 @@
 #      never half-written), then the full check again with those included.
 #   6. DOWNSTREAM, each only when what it reads changed: the PACKAGES tab regenerated from the
 #      package recipes (written into the workbook through Excel - P3 only - by CANON/_build/
-#      write_tab_from_csv.ps1, proved in a fresh Excel); the price sheets' trailer shop add-ons;
+#      write_tab_from_csv.ps1, proved in a fresh Excel); the price sheets' trailer shop add-ons; the price sheets'
+#      printed wording for EZ Loader items (trailer-addon-labels.json <- TRAILERS tab PRICE SHEET WORDING rows, 2026-12-16;
+#      a wording row naming no STD/OPT item, an empty wording or two items sharing one stops the run before any write);
 #      the branded price sheets (all 19 rebuilt and verified - needs Rockwell; a set whose only
 #      change is the printed date is left as it was, Tyler's rule adopted by Stephen 2026-10-19;
 #      the changed ones are placed with the old ones archived and published to SALES TOOLS);
@@ -253,6 +255,7 @@ sub save {                           # write only when the text changed; keep th
 
 # ------------------------------------------------------------- 1-2. PRICES ----
 my $price_list = [];
+my $WORDING = { pairs => [], problems => [], diffs => [] };   # the price sheets' printed wording plan (2026-12-16)
 my $soc_before;                      # the Sales Order Creator blobs as the website held them before this run
 if ($mode eq 'xlsx') {
   print "\nPRICES\n";
@@ -267,6 +270,9 @@ if ($mode eq 'xlsx') {
   my $P = plan_price_writes($S, $R);
   push @stop, map { "NOT WIRED YET  $_" } @{ $P->{refuse} };
   push @stop, map { "OPTIONS GUIDE  $_" } @{ option_guide_plan($repo, $tabs)->{problems} };
+  # 2026-12-16: the price sheets' printed wording for EZ Loader items (TRAILERS tab, PRICE SHEET WORDING rows)
+  $WORDING = WBPriceCanon::wording_plan($PC, (-d $pipeline ? $pipeline : undef));
+  push @stop, map { "PRICE SHEET WORDING  $_" } @{ $WORDING->{problems} };
   if (@stop) {
     print "STOPPED before writing anything - the workbook holds changes this command cannot carry yet,\n"
         . "or cells that disagree with each other. Fix these in the workbook (or ask for the change to be wired):\n";
@@ -279,6 +285,9 @@ if ($mode eq 'xlsx') {
     . "and who it was discussed with (Stephen, 2026-10-13). Run it again with --by \"<your name>\" --with \"<names>\" [--why \"<reason>\"].\n"
     if $price_changes && !$dry && !(defined $by && length $by && defined $with && length $with);
   my $twins = grep { $_->{loc}{copy_of} } @$price_list;
+  if (!defined $WORDING->{file}) { printf "  %-28s %d row(s); PRICE SHEETS/_PIPELINE not reachable - not compared\n", 'price sheet wording', scalar @{ $WORDING->{pairs} } }
+  elsif ($WORDING->{labels_differ}) { printf "  %-28s %d difference(s) from %s - %s rewrites it and rebuilds the branded sheets:\n", 'price sheet wording', scalar @{ $WORDING->{diffs} }, WBPriceCanon::WORDING_FILE, ($dry ? 'a real run' : 'this run'); print "    $_\n" for @{ $WORDING->{diffs} } }
+  else { printf "  %-28s %d wording(s) in step with %s%s\n", 'price sheet wording', scalar @{ $WORDING->{pairs} }, WBPriceCanon::WORDING_FILE, ($WORDING->{bytes_differ} ? ' (its comment or layout will be rewritten; no sheet changes)' : '') }
   printf "  %d price(s) differ from the website%s\n", $price_changes, $twins ? " ($twins of them Center Console twins that follow their windshield row)" : '';
   for my $d (@$price_list) {
     printf "    %-8s %-70s %10s -> %s%s\n", $d->{tab}, ($d->{key} =~ s/^[A-Z]+\|//r), ($d->{site} eq '' ? 'on request' : $d->{site}),
@@ -540,6 +549,7 @@ for my $t ((CANON_TABS), (PRICE_TABS)) { my $p = "$canon_dir/$t.csv"; $old_mirro
 # The previous mirrors are parsed with csv_grid() and keyed exactly as the workbook is (canon_from_tabs), so an added row is
 # a key the last run never saw and a removed row is a key it had.
 my ($rows_changed, %row_diff) = (0);
+my @wording_rows;                   # PRICE SHEET WORDING rows added, removed or reworded since the last run (2026-12-16; CHANGE LOG)
 if ($mode eq 'xlsx') {
   my %oldgrid; for my $t (PRICE_TABS) { $oldgrid{$t} = csv_grid($old_mirror{$t}) if length $old_mirror{$t} }
   if (keys %oldgrid == scalar(my @pt = PRICE_TABS)) {
@@ -552,6 +562,11 @@ if ($mode eq 'xlsx') {
         $row_diff{$t} = { add => \@add, rem => \@rem }; $rows_changed += @add + @rem;
         printf "  rows in %-8s since the last run: %d added, %d removed\n", $t, scalar @add, scalar @rem;
       }
+      my %ow = map { ($_->{item} => $_->{description_or_note}) } @{ $OLD->{WORDING} || [] };
+      my %nw = map { ($_->{item} => $_->{description_or_note}) } @{ $NEW->{WORDING} || [] };
+      push @wording_rows, map { exists $ow{$_} ? "'$_' '$ow{$_}' -> '$nw{$_}'" : "'$_' -> '$nw{$_}' (added)" } grep { !exists $ow{$_} || $ow{$_} ne $nw{$_} } map { $_->{item} } @{ $NEW->{WORDING} || [] };
+      push @wording_rows, map { "'$_' (removed)" } grep { !exists $nw{$_} } map { $_->{item} } @{ $OLD->{WORDING} || [] };
+      printf "  price sheet wording rows since the last run: %d added, removed or reworded\n", scalar @wording_rows if @wording_rows;
     } else { print "  rows since the last run: not compared (" . ($@ || 'the previous mirrors could not be keyed') . ")\n" }
   } else { print "  rows since the last run: not compared (a previous mirror is missing)\n" }
 }
@@ -677,7 +692,7 @@ if (-f "$hub/.git") {
 }
 my @hub_owed;                        # tools whose home is the Hub that this machine may not write
 my $moved = sub { my ($old) = @_; return -f "$old/MOVED TO THE BUILD HUB.txt" };
-my ($packages_changed, $addons_changed) = (0, 0);
+my ($packages_changed, $addons_changed, $labels_changed) = (0, 0, 0);
 my $mirror_changed = sub { my ($t) = @_; my $p = "$canon_dir/$t.csv"; return (-f $p ? slurp_bytes($p) : '') ne ($old_mirror{$t} // '') };
 # cygpath is called by its full path beside this perl, never by bare name: Stephen's PowerShell has no Git on PATH,
 # and the bare call returned '' so the PACKAGES write and the census both got an empty -File (2026-10-21).
@@ -774,12 +789,22 @@ if ($mode eq 'xlsx' && !$dry) {
     else { printf "  %-28s in step with SHOP ADD-ON rows\n", 'trailer add-ons' }
   } else { push @owed, 'trailer shop add-ons: PRICE SHEETS/_PIPELINE not reachable from here' }
 
+  # b2. the price sheets' printed wording for EZ Loader items (_PIPELINE/trailer-addon-labels.json <- PRICE SHEET WORDING rows,
+  #     2026-12-16). The file is written whole from canon, in the tab's row order; the sheets are rebuilt only when a wording moved.
+  if (defined $WORDING->{file}) {
+    if ($WORDING->{bytes_differ}) {
+      put_atomic($WORDING->{file}, $WORDING->{want}, WBPriceCanon::WORDING_FILE);
+      if ($WORDING->{labels_differ}) { $labels_changed = 1; push @done, scalar(@{ $WORDING->{diffs} }) . ' price sheet wording change(s) into ' . WBPriceCanon::WORDING_FILE . ': ' . join('; ', @{ $WORDING->{diffs} }) }
+      else { push @done, WBPriceCanon::WORDING_FILE . ' rewritten from the PRICE SHEET WORDING rows (comment or layout only; the ' . scalar(@{ $WORDING->{pairs} }) . ' wordings were already the same)' }
+    } else { printf "  %-28s in step with PRICE SHEET WORDING rows\n", 'price sheet wording' }
+  } else { push @owed, 'price sheet wording: PRICE SHEETS/_PIPELINE not reachable from here' }
+
   # c. the branded price sheets (library PRICE SHEETS tree, every format) + Tyler's SALES TOOLS PDFs.
   #    All 19 sets are rebuilt and verified; a set whose only change is the printed date is then left as it was
   #    (WBPriceCanon::keep_unchanged_sheets - Tyler's rule, adopted by Stephen 2026-10-19), the changed ones are
   #    placed with the old ones archived, and SALES TOOLS/PRICE SHEETS (found once, the "sales:" line) is brought into
   #    step. SALES TOOLS not found: the sheets are still placed and its copy is OWED; the run carries on.
-  my $need = $price_changes || $content_changes || $packages_changed || $addons_changed || $rows_changed || $sheets eq q(force);   # 2026-10-27: removed rows change a sheet too; force = rebuild regardless
+  my $need = $price_changes || $content_changes || $packages_changed || $addons_changed || $labels_changed || $rows_changed || $sheets eq q(force);   # 2026-10-27: removed rows change a sheet too; force = rebuild regardless
   if (!$need) { printf "  %-28s no price, package or standard feature moved - not regenerated\n", 'branded price sheets' }
   elsif ($sheets eq 'skip') { push @owed, 'branded price sheets + SALES TOOLS publish (skipped by --sheets skip)' }
   elsif (!-d $pipeline) { push @owed, 'branded price sheets + SALES TOOLS publish: PRICE SHEETS/_PIPELINE not reachable (P3, or a Mac that syncs it)' }
@@ -997,7 +1022,7 @@ if ($mode eq 'xlsx' && !$dry) {
 }
 
 # ------------------------------------------------------------ 8. the CHANGE LOG ----
-my $anything = $price_changes || $content_changes || $note_changes || $fold_changes || $pkg_changes || $marker_adds || $packages_changed || $addons_changed || $rows_changed;
+my $anything = $price_changes || $content_changes || $note_changes || $fold_changes || $pkg_changes || $marker_adds || $packages_changed || $addons_changed || $rows_changed || $labels_changed || @wording_rows;
 if ($mode eq 'xlsx' && !$dry && $anything) {
   my $readme = dirname($canon_dir) . '/README.md';
   my @lt = localtime; my $date = sprintf('%04d-%02d-%02d', $lt[5] + 1900, $lt[4] + 1, $lt[3]);
@@ -1008,6 +1033,8 @@ if ($mode eq 'xlsx' && !$dry && $anything) {
   push @what, "$rows_changed row(s) added or removed" if $rows_changed;
   push @what, 'package prices regenerated' if $packages_changed && !$price_changes;
   push @what, 'trailer shop add-on prices' if $addons_changed && !$price_changes;
+  push @what, scalar(@wording_rows) . ' price sheet wording row(s)' if @wording_rows;
+  push @what, 'price sheet wording' if $labels_changed && !@wording_rows;
   my $who = (defined $by && length $by) ? "entered by $by" : 'entered by NOT GIVEN - fill in';
   my $disc = (defined $with && length $with) ? "discussed with $with" : 'discussed with NOT GIVEN - fill in';
   my $e = "\n### $date - " . join(', ', @what) . " via the canon command ($who, $disc)\n\n";
@@ -1027,6 +1054,7 @@ if ($mode eq 'xlsx' && !$dry && $anything) {
     my $d = $row_diff{$t}; my @add = map { s/^[A-Z]+\|//r } @{ $d->{add} }; my @rem = map { s/^[A-Z]+\|//r } @{ $d->{rem} };
     $e .= "- **$t rows**: " . scalar(@add) . " added" . (@add ? ' (' . join(', ', @add) . ')' : '') . "; " . scalar(@rem) . " removed" . (@rem ? ' (' . join(', ', @rem) . ')' : '') . ".\n";
   }
+  $e .= "- **TRAILERS tab, PRICE SHEET WORDING rows** (what the official price sheets print for an EZ Loader item; the item name is unchanged): " . join('; ', @wording_rows) . ".\n" if @wording_rows;
   # a guide-only realignment is a website fix, not a canon change, so it does not open an entry by itself
   $e .= "- **Options guide**: $guide_changes typed price(s) re-derived from the workbook.\n" if $guide_changes;
   $e .= "- **Generator run**: `gen_from_canon.pl $VERSION --xlsx` $date, both checks PASS; website files written, NOT pushed (Stephen or Tyler pushes).\n";
