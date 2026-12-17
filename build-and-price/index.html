@@ -2208,7 +2208,17 @@ const dfmt = n => priceText(fmt(n), n);               /* what goes ON SCREEN */
 const dtxt = s => pricesHidden() ? maskDollars(s) : s; /* catalogue wording that quotes a price, e.g. "both sides = $3,999" */
 const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
-const visModels = () => MODELS.filter(m => !(CUSTOMER_MODE && m.hidden));
+/* The order the boat cards are shown in (Stephen 2026-12-17): Alaskan LT, XLT, Alaskan, XL, then the rest as
+   const MODELS lists them, Rogue HDPE last. Display only: const MODELS keeps canon's own order and is never
+   re-ordered by hand. A boat not named here keeps its const MODELS place, ahead of Rogue HDPE. */
+const MODEL_SHOW_FIRST = ['lt', 'xlt', 'ak', 'xl'];
+const MODEL_SHOW_LAST  = ['rogue'];
+const modelShowRank = (m, i) => {
+  const a = MODEL_SHOW_FIRST.indexOf(m.id), z = MODEL_SHOW_LAST.indexOf(m.id);
+  return a >= 0 ? a : z >= 0 ? 100000 + z : 1000 + i;
+};
+const visModels = () => MODELS.map((m, i) => ({m, r: modelShowRank(m, i)})).sort((x, y) => x.r - y.r).map(x => x.m)
+  .filter(m => !(CUSTOMER_MODE && m.hidden));
 const curModel = () => state.model ? M_INDEX[state.model] : null;
 const curStyle = () => { const m = curModel(); return m && state.style ? m.styles.find(s => s.id === state.style) : null; };
 const engineKey = () => state.style && state.len ? state.style + state.len : null;
