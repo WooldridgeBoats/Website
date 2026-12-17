@@ -45,8 +45,8 @@ const WB_SPECS = {
     "25": {"beam":"100.5 in.","bottomGauge":".190 in.","bottomWidth":"84 in.","deadrise":"10\u00b0","deadriseAtBow":"18\u00b0","fuelTank":"52 gal.","lengthOverall":"25 ft.","maxJetHP":"250 hp","maxPropHP":"225 hp","optionalLowerSideHeight":"28.25 in.","sideGauge":".125 in.","standardSideHeight":"34.25 in.","weightOpen":"1,730 lbs.","weightWindshield":"1,830 lbs."}
   },
   "xlib": {
-    "20": {"beam":"99 in.","bottomGauge":".190 in.","bottomWidth":"81 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"50 gal.","lengthOverall":"22 ft. 8 in.","sideGauge":".125 in.","sideHeight":"29.5 in.","standardJet":"Hamilton 214","standardMotor":"KEM 5.3DI"},
-    "21": {"beam":"99 in.","bottomGauge":".190 in.","bottomWidth":"81 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"50 gal.","lengthOverall":"23 ft. 8 in.","sideGauge":".125 in.","sideHeight":"29.5 in.","standardJet":"Hamilton 214","standardMotor":"KEM 5.3DI"}
+    "20": {"beam":"99 in.","bottomGauge":".190 in.","bottomWidth":"81 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"50 gal.","lengthOverall":"22 ft. 8 in.","sideGauge":".125 in.","sideHeight":"29.5 in.","standardJet":"Hamilton 214","standardMotor":"KEM 5.3DI","weight":"3,325 lbs."},
+    "21": {"beam":"99 in.","bottomGauge":".190 in.","bottomWidth":"81 in.","deadrise":"9\u00b0","deadriseAtBow":"9\u00b0","fuelTank":"50 gal.","lengthOverall":"23 ft. 8 in.","sideGauge":".125 in.","sideHeight":"29.5 in.","standardJet":"Hamilton 214","standardMotor":"KEM 5.3DI","weight":"3,525 lbs."}
   },
   "scout": {
     "19": {"beam":"93 in.","bottomGauge":".190 in.","bottomWidth":"72 in.","deadrise":"10\u00b0","deadriseAtBow":"15\u00b0","deltaPadGauge":".500 in.","fuelTank":"50 gal.","lengthOverall":"21 ft. 9 in.","sideGauge":".125 in.","sideHeight":"35 in.","standardJet":"Hamilton 214","standardMotor":"KEM 5.3DI","weight":"3,050 lbs."},
