@@ -403,6 +403,12 @@
   /* build-sheet: trailer + grand total */
   .sline.trailer{border-top:1px dashed var(--rule); margin-top:6px; padding-top:8px;}
   .sline.trailer .lp{color:var(--brass);}
+  /* no trailer on the build (2026-12-17): the build sheet says so, on screen only, with a link to the trailer step */
+  .sline.notrailer{align-items:center;}
+  .sline.notrailer .trgo{
+    flex:none; margin:-8px 0; padding:8px 0; border:0; border-radius:0; background:none; box-shadow:none; cursor:pointer;   /* the padding is room for a finger; the margin takes it back out of the line's height */
+    font-family:var(--sans); font-size:12px; font-weight:700; letter-spacing:0; color:var(--buoy); text-decoration:underline; white-space:nowrap;
+  }
   .sheet .total .trow.grand{margin-top:2px;}
   .sheet .total .split{
     font-size:10.5px; color:var(--slate); font-family:var(--mono); margin-top:6px; letter-spacing:.02em;
@@ -562,6 +568,9 @@
   #trailerStep .retail .rlbl{font-family:var(--sans); font-size:10.5px; text-transform:uppercase; letter-spacing:.24em; color:var(--buoy); font-weight:700;}
   #trailerStep .retail .big{font-size:28px; font-weight:900; color:var(--ink); font-family:var(--mono); font-variant-numeric:tabular-nums; line-height:1.15; margin-top:3px;}
   #trailerStep .retail .note{font-size:11px; color:var(--slate); margin-top:4px; font-family:var(--sans); font-style:italic;}
+  /* is this trailer on the build or not, said in words under its price (2026-12-17) */
+  #trailerStep .retail .tkstate{font-size:12px; font-weight:700; color:var(--ink); margin-top:9px; font-family:var(--sans);}
+  #trailerStep .retail .tkstate.on{color:var(--kelp);}
   #trailerStep .actions{display:flex; gap:10px; padding:0 18px 16px; margin-top:13px;}
   #trailerStep .cta{
     flex:1; background:var(--buoy); color:var(--card); border:none; border-radius:2px; padding:11px 15px;
@@ -598,6 +607,7 @@
     .mast{padding:20px 0 14px; max-width:640px;}
     .finefoot{max-width:640px; margin:14px auto 0;}
     .sline .rm{display:none;}
+    .sline.notrailer{display:none;}
   }
 
   .sheet .acts{flex-wrap:wrap;}
@@ -945,6 +955,9 @@
   html.wb-walk[data-walk="trailer"] #step7,
   html.wb-walk[data-walk="extras"] #step6,
   html.wb-walk[data-walk="extras"] #step8{display:block;}
+  /* on the trailer screen itself the build sheet's "Add a trailer" link has nowhere to go: the words stay, the link goes */
+  html.wb-walk[data-walk="trailer"] .sline.notrailer .dots,
+  html.wb-walk[data-walk="trailer"] .sline.notrailer .trgo{display:none;}
   /* Agency is the fourth choice on the first screen: its "configured with us directly" panel
      (drawn inside the boat step by renderModelCards) shows right under the four cards */
   html.wb-walk[data-walk="drive"][data-walk-agency] #step1{display:block;}
@@ -1181,6 +1194,7 @@
     html.wb-walk .customadd .addbtn{min-height:44px;}
     html.wb-walk .sline .rm{font-size:16px; padding:9px 9px; margin:-9px -7px -9px 0;}
     html.wb-walk #lockHint, html.wb-walk #lockSheetLink{display:inline-block; padding:9px 0;}
+    html.wb-walk .sline.notrailer .trgo{margin:0; padding:9px 0;}
     /* SMALL PRINT: nothing a customer reads is under 12px on a phone */
     html.wb-walk .optrow .ot .nt, html.wb-walk .optnote, html.wb-walk .engnote, html.wb-walk .custnote,
     html.wb-walk #trailerNote, html.wb-walk #customEmpty, html.wb-walk .choice .from, html.wb-walk .choice .ck,
@@ -2789,6 +2803,20 @@ function buildLines(){
   return {lines, inqs};
 }
 
+/* The build sheet's line for a build with no trailer, and its link (see renderSheet). On screen only. */
+const NO_TRAILER_COPY = {line:'No trailer on this build', link:'Add a trailer'};
+/* "Add a trailer" on the build sheet: the walkthrough shows its trailer screen (or, when the boat, model,
+   length or motor is still to be chosen, the first of those screens with its own "choose ... to keep going"
+   line, exactly as Next does there); the classic layout and the dealer version scroll to the trailer step. */
+function goToTrailer(){
+  if (WALK_MODE && walkOn){
+    walkGo('trailer');
+    if (walkCur !== 'trailer'){ walkSaid = walkNeedMsg(); walkPaint(); }
+    return;
+  }
+  const st = $('#step7');
+  if (st) st.scrollIntoView({behavior:'smooth', block:'start'});
+}
 function renderSheet(){
   const {lines, inqs} = buildLines();
   const host = $('#sheetLines');
@@ -2832,6 +2860,23 @@ function renderSheet(){
     rm.type = 'button'; rm.className = 'rm'; rm.title = 'Remove trailer'; rm.textContent = '✕';
     rm.addEventListener('click', () => { if (window.TR) TR.removeFromBuild(); });
     d.appendChild(rm);
+    host.appendChild(d);
+  } else if (lines.length && curModel()){
+    /* 2026-12-17 (Danny: customers believed they had added a trailer; Stephen's pick): a build with a boat
+       and no trailer says so where the trailer line would be, with a link to the trailer step. ON SCREEN
+       ONLY: this is drawn here and nowhere else, so sheetSummary(), the email, the PDF and the WB-INQUIRY
+       block are exactly as before (a build with no trailer still has no trailer line in any of them).
+       It is not printed either. */
+    const d = document.createElement('div');
+    d.className = 'sline trailer notrailer';
+    const lt = document.createElement('span'); lt.className = 'lt';
+    const l2 = document.createElement('div'); l2.className = 'l2'; l2.textContent = NO_TRAILER_COPY.line;
+    lt.appendChild(l2); d.appendChild(lt);
+    const dots = document.createElement('span'); dots.className = 'dots'; d.appendChild(dots);
+    const go = document.createElement('button');
+    go.type = 'button'; go.className = 'trgo'; go.id = 'noTrailerGo'; go.textContent = NO_TRAILER_COPY.link;
+    go.addEventListener('click', goToTrailer);
+    d.appendChild(go);
     host.appendChild(d);
   }
 
@@ -3115,7 +3160,11 @@ window.WB = {
   pricesHidden,
   priceText,
   maskDollars,
-  lockedPrompt(msg){ if (DEALER_MODE){ dealerAsk(); return; } toast(msg || LOCK_COPY.copy); goToSubmit(); }
+  lockedPrompt(msg){ if (DEALER_MODE){ dealerAsk(); return; } toast(msg || LOCK_COPY.copy); goToSubmit(); },
+  /* 2026-12-17: the picker says "Trailer added to your build" through the page's own toast, and tells the
+     walkthrough when a trailer card is opened or closed (its "not on your build yet" line follows the card) */
+  say(msg){ toast(msg); },
+  trailerView(){ if (WALK_MODE && walkOn) walkPaint(); }
 };
 
 /* ════════ SHARE LINK + AUTOSAVE — state <-> compact JSON ════════ */
@@ -4107,6 +4156,8 @@ const WALK_COPY = {
              agency:'Agency and commercial builds are set up with our sales team — use the email or phone button above. To build online, choose Outboard, Inboard or Offshore.',
              model:'Choose a boat to keep going.', style:'Choose a model to keep going.', len:'Choose a length to keep going.',
              power:'Choose a motor to keep going.', powerHull:'Choose a motor, or “Hull only”, to keep going.'},
+  /* the trailer screen, Next pressed with a trailer opened and none on the build (2026-12-17): shown once, the next press moves on */
+  trailerNotOn: nm => 'The ' + nm + ' trailer is not on your build yet. Press “Add trailer to build” to include it, or press Skip again to go on without a trailer.',
   finishFirst: 'Choose your boat, model, length and motor first — then your build sheet opens.'
 };
 const WALK_STAGES = ['boat', 'power', 'opts', 'vinyl', 'trailer', 'extras', 'sheet'];
@@ -4118,6 +4169,7 @@ let walkPeekOpen = false;    /* "Your build so far" is open as a slide-over (pho
 let walkSideOpen = true;     /* computer screens: the build sheet rides at the side until they hide it (this page load only) */
 let walkSig = '';            /* what the progress line was last drawn for */
 let walkSaid = '';           /* the "choose X to keep going" line, cleared once that screen is answered */
+let walkTrl = '';            /* the trailer (its picker id) the "not on your build yet" line is showing for; '' = not showing */
 let walkFocus = null;        /* where the keyboard was, so a re-drawn list can hand it back */
 const walkEl = {};
 
@@ -4194,6 +4246,17 @@ function walkNeedMsg(){
   if (walkCur === 'drive') return state.drive === 'agency' ? WALK_COPY.need.agency : WALK_COPY.need.drive;
   if (walkCur === 'power'){ const m = curModel(); return (m && m.drive !== 'ib') ? WALK_COPY.need.powerHull : WALK_COPY.need.power; }
   return WALK_COPY.need[walkCur] || '';
+}
+/* 2026-12-17 (Danny's report; Stephen's pick): a trailer card that is open on the trailer screen while NO
+   trailer is on the build. Opening a card and reading its price looks like choosing it, and customers went
+   on believing they had. Next / Skip stops there ONCE and says so (walkNext); the second press moves on.
+   The rule, in one line: Skip never passes an opened, not-added trailer unless the line naming that
+   trailer is on screen at that moment. So the line (and the one stop) goes away, and comes back for the
+   next press, whenever the situation changes: the card is closed, another trailer is opened, the trailer
+   is added, or the customer leaves the screen. Nobody who never opens a trailer is ever stopped. */
+function walkTrailerPending(){
+  if (walkCur !== 'trailer' || state.trailer || !window.TR || !TR.pending) return null;
+  try { return TR.pending(); } catch(e){ return null; }
 }
 function walkText(el, t){ if (el.textContent !== t) el.textContent = t; }
 function walkChip(text, go, on){
@@ -4273,7 +4336,9 @@ function walkPaint(){
   /* Back / Next bar */
   const need = walkNeedMsg();
   if (walkSaid) walkSaid = need;   /* gone once the screen is answered; re-worded if the reason changed (Agency picked) */
-  walkText(walkEl.msg, walkSaid);
+  const trl = walkTrl ? walkTrailerPending() : null;
+  if (walkTrl && (!trl || trl.id !== walkTrl)) walkTrl = '';   /* that card was closed, another was opened, or the trailer was added: the line goes */
+  walkText(walkEl.msg, walkSaid || (walkTrl ? WALK_COPY.trailerNotOn(trl.name) : ''));
   walkText(walkEl.lock, (PRICE_LOCK_ON && pricesHidden() && !last) ? LOCK_COPY.hint : '');
   walkEl.back.hidden = list.indexOf(walkCur) <= 0;
   walkEl.skipRest.hidden = !(isCat && ci < cats.length - 1);
@@ -4322,7 +4387,7 @@ function walkGo(id, o){
   walkCur = target;
   if (walkPeekOpen){ walkPeekOpen = false; walkEl.scrim.hidden = true; document.documentElement.style.overflow = ''; }
   if (changed){
-    walkSaid = '';
+    walkSaid = ''; walkTrl = '';
     if (o.push !== false){ try { window.history.pushState({wbWalk:target}, ''); } catch(e){} }
   }
   walkPaint();
@@ -4331,6 +4396,13 @@ function walkGo(id, o){
 function walkNext(){
   const need = walkNeedMsg();
   if (need){ walkSaid = need; walkPaint(); return; }
+  /* a trailer is opened but not on the build: stop once, say so by name, and bring its Add button into view (see walkTrailerPending) */
+  const trl = walkTrailerPending();
+  if (trl && walkTrl !== trl.id){
+    walkTrl = trl.id; walkPaint();
+    try { TR.showAdd(); } catch(e){}
+    return;
+  }
   /* a custom request typed but not yet added would be lost by moving on: add it, the way its own button does */
   if (walkCur === 'extras' && $('#customName').value.trim() !== '') addCustom();
   const list = walkScreens(), i = list.indexOf(walkCur);
@@ -4705,7 +4777,24 @@ function renderChips(n){
   chipsEl.appendChild(s);
 }
 
+/* 2026-12-17: what this picker says about whether a trailer is on the build. Customers opened a trailer,
+   read its price and went on believing it was added, so the price panel now says which it is in words,
+   the page's own toast confirms an add, and once a trailer is on, its remove button is the quiet outline
+   style so it no longer looks like the thing to press. No price, item or rule is touched by any of it. */
+const TR_COPY = {
+  add:    'Add trailer to build',
+  remove: 'Remove from build',
+  notOn:  'Not on your build yet',
+  on:     'On your build ✓',
+  added:  'Trailer added to your build'
+};
+/* every re-draw of the list also tells the main script, so the walkthrough's "not on your build yet" line
+   follows the card it is about (WB.trailerView does nothing in the classic layout and the dealer version) */
 function refresh(){
+  draw();
+  if(window.WB && WB.trailerView) WB.trailerView();
+}
+function draw(){
   const results = [];
   TRAILERS.forEach(t=>{
     const r = matchTrailer(t);
@@ -4893,9 +4982,10 @@ function buildDetail(t){
       <div class="rlbl">Retail Sell Price</div>
       <div class="big" id="tkRetail-${t.id}">$0</div>
       <div class="note" id="tkNote-${t.id}"></div>
+      <div class="tkstate ${inbuild?'on':''}" id="tkState-${t.id}">${inbuild?TR_COPY.on:TR_COPY.notOn}</div>
     </div>
     <div class="actions">
-      <button class="cta ${inbuild?'inbuild':''}" onclick="TR.toggleBuild('${t.id}', this)">${inbuild?'Remove from build':'Add trailer to build'}</button>
+      <button class="cta ${inbuild?'ghost':''}" onclick="TR.toggleBuild('${t.id}', this)">${inbuild?TR_COPY.remove:TR_COPY.add}</button>
       <button class="cta ghost" onclick="TR.copyBuild('${t.id}', this)">Copy</button>
     </div>`;
   grid.appendChild(tk);
@@ -4967,6 +5057,22 @@ function toggleBuild(id){
   buildTrailerId = id;
   pushTrailer(findT(id));
   refresh();
+  if(window.WB && WB.say) WB.say(TR_COPY.added);
+}
+/* the trailer whose card is open while NO trailer is on the build, or null: what the walkthrough asks
+   about before it lets Next pass (see walkTrailerPending in the main script) */
+function pending(){
+  if(buildTrailerId || !openId) return null;
+  const t = findT(openId);
+  if(!t || !document.querySelector('#trailerStep .cfg-mcard.open')) return null;
+  return {id:t.id, name:t.m.name};
+}
+/* bring the open card's Add button to the middle of the window. A glide, like the one that opening a card
+   starts (toggle): pressed while that glide is still running, a new glide simply takes over its target,
+   where an instant jump is added on top of it by the browser and lands about 190px off (measured 2026-12-17). */
+function showAdd(){
+  const b = document.querySelector('#trailerStep .cfg-mcard.open .actions .cta');
+  if(b) b.scrollIntoView({block:'center', behavior:'smooth'});
 }
 function removeFromBuild(){
   buildTrailerId = null;
@@ -5052,7 +5158,7 @@ function importBuild(o){
   refresh();
 }
 
-window.TR = { clearSearch, toggleItem, setBase, setMarkup, copyBuild, toggleBuild, removeFromBuild, exportBuild, importBuild,
+window.TR = { clearSearch, toggleItem, setBase, setMarkup, copyBuild, toggleBuild, removeFromBuild, exportBuild, importBuild, pending, showAdd,
   contextChanged(){ refresh(); } };
 
 refresh();
@@ -5094,7 +5200,7 @@ refresh();
 html{ --wb-navtop:0px; }
 #siteHeaderWrap{ position:sticky; top:0; z-index:900; }
 .cfg-rail, #trailerStep .ticket{ top:calc(var(--wb-navtop) + 20px); }
-#railTop, #trailerStep .cfg-mcard{ scroll-margin-top:calc(var(--wb-navtop) + 20px); }
+#railTop, #step7, #trailerStep .cfg-mcard{ scroll-margin-top:calc(var(--wb-navtop) + 20px); }
 body{ background:none; }
 @media print{ body{ padding-top:0 !important; } }
 body{margin:0; border:none; outline:none;}
